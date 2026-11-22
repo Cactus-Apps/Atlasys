@@ -97,7 +97,7 @@ export default function Info() {
             cta={t("Info_promo_cta_get")}
             url="https://github.com/Cactus-Apps/Nowhere/releases/"
             logo={require("@/assets/images/Nowhere_logo_half_rectangle.png")}
-            preview={require("@/assets/images/nowhere_fake_drive.jpg")}
+            preview={require("@/assets/images/nowhere_preview.png")}
           />
         </View>
 

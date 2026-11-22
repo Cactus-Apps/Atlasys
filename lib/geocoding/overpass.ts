@@ -77,39 +77,55 @@ function pickBestElement(elements: any[]): any | null {
   if (!elements.length) return null;
   if (elements.length === 1) return elements[0];
   return elements.reduce((best: any, cur: any) =>
-    Object.keys(cur.tags ?? {}).length > Object.keys(best.tags ?? {}).length ? cur : best,
+    Object.keys(cur.tags ?? {}).length > Object.keys(best.tags ?? {}).length
+      ? cur
+      : best,
   );
 }
 
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.osm.ch/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
 const OVERPASS_UA = `Atlasys/1.0 (${process.env.EXPO_PUBLIC_WIKIPEDIA_EMAIL || "atlasys@app"})`;
 
-async function overpassPost(query: string, timeoutMs = 8000): Promise<any | null> {
-  const controller = new AbortController();
-  let settled = false;
-  const timer = setTimeout(() => {
-    if (!settled) controller.abort();
-  }, timeoutMs);
-  try {
-    const res = await fetch(OVERPASS_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": OVERPASS_UA,
-      },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: controller.signal,
-    });
-    settled = true;
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const text = await res.text();
-    try { return JSON.parse(text); } catch { return null; }
-  } catch {
-    settled = true;
-    clearTimeout(timer);
-    return null;
+async function overpassPost(
+  query: string,
+  timeoutMs = 8000,
+): Promise<any | null> {
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    const controller = new AbortController();
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) controller.abort();
+    }, timeoutMs);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": OVERPASS_UA,
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal,
+      });
+      settled = true;
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        continue;
+      }
+    } catch {
+      settled = true;
+      clearTimeout(timer);
+    }
   }
+  return null;
 }
 
 export async function fetchPOIDetails(
@@ -299,13 +315,19 @@ export function parseOpeningHoursTable(raw: string): DayHours[] {
 
   const result: DayHours[] = DAYS.map((d) => ({ day: d, hours: "Closed" }));
 
-  const parts = raw.split(";").map((s) => s.trim()).filter(Boolean);
+  const parts = raw
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
   for (const part of parts) {
     const m = part.match(/^([A-Za-z,\-\s]+)\s+(.+)$/);
     if (!m) continue;
     const daysPart = m[1].trim();
     const hoursPart = m[2].trim().replace(/,/g, ", ");
-    const display = hoursPart.toLowerCase() === "off" || hoursPart.toLowerCase() === "closed" ? "Closed" : hoursPart;
+    const display =
+      hoursPart.toLowerCase() === "off" || hoursPart.toLowerCase() === "closed"
+        ? "Closed"
+        : hoursPart;
 
     for (const group of daysPart.split(",").map((s) => s.trim())) {
       if (group.includes("-")) {

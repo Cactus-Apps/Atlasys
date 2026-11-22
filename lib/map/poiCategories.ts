@@ -622,6 +622,8 @@ function buildPoiHaloLayer(
       "circle-color": color,
       "circle-radius": 12,
       "circle-opacity": dark ? 0.95 : 0.3,
+      "circle-stroke-color": "#666",
+      "circle-stroke-width": 1,
     },
   } as unknown as StyleSpecification["layers"][number];
 }

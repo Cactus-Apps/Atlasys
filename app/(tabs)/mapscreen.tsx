@@ -1421,8 +1421,11 @@ export default function MapScreen() {
         event.point,
       );
 
-      const poiFeatures = allFeatures.filter((f: any) =>
-        f.layer?.id?.startsWith("poi_"),
+      const poiFeatures = allFeatures.filter(
+        (f: any) =>
+          f.layer?.id?.startsWith("atlasys-poi-") ||
+          f.layer?.id?.startsWith("poi_") ||
+          f.layer?.["source-layer"] === "poi",
       );
       if (!poiFeatures.length) return;
 

@@ -77,8 +77,8 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
-  previewWrap: { height: 140 },
-  preview: { width: "50%", height: "50%" },
+  previewWrap: { aspectRatio: 520 / 213 },
+  preview: { width: "100%", height: "100%" },
   badge: {
     position: "absolute",
     top: 10,

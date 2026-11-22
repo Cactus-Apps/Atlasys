@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { StyleSheet, View } from "react-native";
+import { Keyboard, StyleSheet, View } from "react-native";
 import {
   Map,
   MapProvider,
@@ -24,6 +24,7 @@ import darkStyle from "@/assets/map/dark-style.json";
 import { LocationCoords, useLocation } from "@/lib/geocoding/location";
 import { useAppTheme } from "@/lib/theme";
 import { darken } from "./(tabs)/mapscreen";
+import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
 
 export default function Test() {
   const mapRef = useRef<MapRef | null>(null);
@@ -38,6 +39,16 @@ export default function Test() {
   const markerRef = useRef<MarkerRef | null>(null);
   const iconUris = usePoiIconUris();
   const theme = useAppTheme();
+  const ensureGlobeRef = useRef<typeof ensureGlobe | null>(null);
+  const [selectedPoi, setSelectedPoi] = useState<{
+    name: string;
+    type: string;
+    subclass: string;
+    osm_id: number;
+    osm_type: string;
+    lat: number;
+    lon: number;
+  } | null>(null);
 
   const iconUriById = useMemo(
     () =>
@@ -95,12 +106,111 @@ export default function Test() {
     centerOnLocationOnce();
   }, [location, centerOnLocationOnce]);
 
-  const listeners = useMemo(
+  const ensureGlobe = async () => {
+    if (!mapRef.current) return;
+    await mapRef.current.setProjection({ type: "globe" });
+  };
+
+  const onMapClick = async (event: any) => {
+    Keyboard.dismiss();
+    const { lng, lat } = event.lngLat;
+    if (!mapRef.current) return;
+
+    try {
+      const allFeatures = await mapRef.current.queryRenderedFeatures(
+        event.point,
+      );
+
+      const poiFeatures = allFeatures.filter(
+        (f: any) =>
+          f.layer?.id?.startsWith("atlasys-poi-") ||
+          f.layer?.id?.startsWith("poi_") ||
+          f.layer?.["source-layer"] === "poi",
+      );
+      if (!poiFeatures.length) return;
+
+      const activeSubclasses = null;
+
+      const filtered = activeSubclasses
+        ? poiFeatures.filter(() => activeSubclasses)
+        : poiFeatures;
+
+      if (!filtered.length) return;
+
+      let closest = null;
+      let minDist = Infinity;
+
+      for (const f of filtered) {
+        if (f.geometry.type !== "Point") continue;
+        const [fLon, fLat] = f.geometry.coordinates;
+        const dist = Math.hypot(fLon - lng, fLat - lat);
+        if (dist < minDist) {
+          minDist = dist;
+          closest = f;
+        }
+      }
+
+      if (!closest || minDist > 0.001) return;
+
+      const [lon, lat2] = (closest.geometry as any).coordinates;
+      const osm_id = Number(closest.properties?.osm_id) || 0;
+
+      const data = {
+        name: closest.properties?.name ?? "Unknown_poi",
+        type: closest.properties?.class ?? "",
+        subclass: closest.properties?.subclass ?? "",
+        osm_id,
+        osm_type: closest.properties?.osm_type || undefined,
+        lat: lat2,
+        lon,
+      };
+
+      setSelectedPoi(data);
+
+      if (osm_id === 0) {
+        getOsmIdFromNominatim(closest.properties?.name ?? "", lat2, lon).then(
+          (result) => {
+            if (result) {
+              setSelectedPoi((prev) =>
+                prev && prev.lat === lat2 && prev.lon === lon
+                  ? {
+                      ...prev,
+                      osm_id: result.osm_id,
+                      osm_type: result.osm_type,
+                    }
+                  : prev,
+              );
+            } else {
+              setSelectedPoi((prev) =>
+                prev && prev.lat === lat2 && prev.lon === lon
+                  ? { ...prev, osm_id: -1 }
+                  : prev,
+              );
+            }
+          },
+        );
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    console.log(selectedPoi);
+  }, [selectedPoi, setSelectedPoi, onMapClick]);
+
+  const mapHandlersRef = useRef({
+    onMapClick,
+  });
+  mapHandlersRef.current = {
+    onMapClick,
+  };
+
+  const mapListeners = useMemo(
     () => ({
       mount: {
         rnListener: () => {
           void registerAllIcons();
           centerOnLocationOnce();
+          ensureGlobeRef.current?.();
         },
       },
       load: {
@@ -113,6 +223,9 @@ export default function Test() {
         objectListener: (event: { id: string }) => {
           if (event.id.startsWith("atlasys-poi-")) void registerIcon(event.id);
         },
+      },
+      click: {
+        objectListener: (e: any) => mapHandlersRef.current.onMapClick(e),
       },
     }),
     [registerAllIcons, registerIcon, centerOnLocationOnce],
@@ -132,7 +245,7 @@ export default function Test() {
   return (
     <View style={s.container}>
       <MapProvider>
-        <Map ref={mapRef} options={mapOptions} listeners={listeners} />
+        <Map ref={mapRef} options={mapOptions} listeners={mapListeners} />
         <Marker
           ref={markerRef}
           options={{

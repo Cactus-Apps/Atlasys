@@ -112,6 +112,13 @@ async function overpassFetch(
   }
 }
 
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.osm.ch/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
+
 async function overpassQuery(
   query: string,
   options?: {
@@ -120,23 +127,16 @@ async function overpassQuery(
     radius?: number;
   },
 ): Promise<any> {
-  const DIRECT_URL = "https://overpass-api.de/api/interpreter";
-
   let finalQuery = query;
   if (options?.lat != null && options?.lon != null && options?.radius) {
     const bbox = buildBbox(options.lat, options.lon, options.radius / 1000);
     finalQuery = query.replace(/{bbox}/g, bbox);
   }
 
-  // Direct Overpass API: multiple attempts with backoff because the public
-  // instance often fails transiently (429/timeout/OOM).
-  const MAX_DIRECT_ATTEMPTS = 3;
-  const backoff = [0, 400, 900];
   let lastStatus = 0;
-  for (let attempt = 0; attempt < MAX_DIRECT_ATTEMPTS; attempt++) {
-    if (attempt > 0) await delay(backoff[attempt] ?? 1000);
+  for (const endpoint of OVERPASS_ENDPOINTS) {
     const res = await overpassFetch(
-      DIRECT_URL,
+      endpoint,
       {
         method: "POST",
         headers: {
@@ -156,14 +156,11 @@ async function overpassQuery(
         continue;
       }
     }
-    // 429 (rate limit): wait longer, then retry.
     if (res.status === 429) await delay(1200);
   }
 
-  // Final diagnostic: log the error code so errors #4/#7
-  // are easier to trace.
   if (lastStatus >= 400) {
-    console.warn(`[overpass] direct API failed with status ${lastStatus}`);
+    console.warn(`[overpass] all endpoints failed, last status ${lastStatus}`);
   }
   return null;
 }
