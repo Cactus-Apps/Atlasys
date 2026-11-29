@@ -95,7 +95,7 @@ import TrafficLayer from "@/components/map/TrafficLayer";
 import TransitRouteLayer from "@/components/map/TransitRouteLayer";
 import { useTrafficConfig } from "@/lib/traffic/useTrafficConfig";
 import { TRAFFIC_LEGAL_URL } from "@/lib/traffic/config";
-import { TRANSIT_ATTRIBUTION_URL, TRANSIT_ENABLED } from "@/lib/transit/config";
+import { TRANSIT_ATTRIBUTION_URL } from "@/lib/transit/config";
 import type { TransitItinerary } from "@/lib/transit/types";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -273,7 +273,6 @@ export default function MapScreen() {
   const [transitItinerary, setTransitItinerary] =
     useState<TransitItinerary | null>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [transitMapVersion, setTransitMapVersion] = useState(0);
   const hasCenteredOnce = useRef(false);
   const initialCenter = useMemo<[number, number]>(() => {
     const pos = useAuthStore.getState().mapPosition;

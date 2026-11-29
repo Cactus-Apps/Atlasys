@@ -276,7 +276,9 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`,
   },
   {
     title: "react-native-reanimated, gesture-handler, screens, worklets, svg",
-    content: mit("Copyright (c) Software Mansion"),
+    content:
+      mit("Copyright (c) Software Mansion") +
+      "\n\nIncludes: react-native-reanimated, react-native-gesture-handler, react-native-screens, react-native-worklets, react-native-svg.",
   },
   {
     title: "react-native-webview",
@@ -304,7 +306,9 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`,
   },
   {
     title: "DM Sans & Lora (bundled fonts)",
-    content: OFL_FONTS,
+    content:
+      OFL_FONTS +
+      "\n\nThe font files are bundled via @expo-google-fonts/dm-sans and @expo-google-fonts/lora (MIT, Copyright (c) Expo).",
   },
   {
     title: "React Native Community packages",

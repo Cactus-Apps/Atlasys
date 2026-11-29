@@ -39,7 +39,6 @@ export default function Test() {
   const markerRef = useRef<MarkerRef | null>(null);
   const iconUris = usePoiIconUris();
   const theme = useAppTheme();
-  const ensureGlobeRef = useRef<typeof ensureGlobe | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<{
     name: string;
     type: string;
@@ -106,12 +105,12 @@ export default function Test() {
     centerOnLocationOnce();
   }, [location, centerOnLocationOnce]);
 
-  const ensureGlobe = async () => {
+  const ensureGlobe = useCallback(async () => {
     if (!mapRef.current) return;
     await mapRef.current.setProjection({ type: "globe" });
-  };
+  }, []);
 
-  const onMapClick = async (event: any) => {
+  const onMapClick = useCallback(async (event: any) => {
     Keyboard.dismiss();
     const { lng, lat } = event.lngLat;
     if (!mapRef.current) return;
@@ -191,18 +190,11 @@ export default function Test() {
         );
       }
     } catch {}
-  };
+  }, []);
 
   useEffect(() => {
     console.log(selectedPoi);
-  }, [selectedPoi, setSelectedPoi, onMapClick]);
-
-  const mapHandlersRef = useRef({
-    onMapClick,
-  });
-  mapHandlersRef.current = {
-    onMapClick,
-  };
+  }, [selectedPoi]);
 
   const mapListeners = useMemo(
     () => ({
@@ -210,7 +202,7 @@ export default function Test() {
         rnListener: () => {
           void registerAllIcons();
           centerOnLocationOnce();
-          ensureGlobeRef.current?.();
+          void ensureGlobe();
         },
       },
       load: {
@@ -225,10 +217,16 @@ export default function Test() {
         },
       },
       click: {
-        objectListener: (e: any) => mapHandlersRef.current.onMapClick(e),
+        objectListener: (e: any) => onMapClick(e),
       },
     }),
-    [registerAllIcons, registerIcon, centerOnLocationOnce],
+    [
+      registerAllIcons,
+      registerIcon,
+      centerOnLocationOnce,
+      ensureGlobe,
+      onMapClick,
+    ],
   );
 
   const [initialCenter] = useState<LocationCoords | undefined>(() => location);

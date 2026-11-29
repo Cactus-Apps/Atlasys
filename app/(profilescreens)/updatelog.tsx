@@ -20,6 +20,72 @@ const UpdateLog = () => {
 
   const logs = [
     {
+      version: "1.2.0",
+      date: "2026-11-29",
+      text: "Version bump and maintenance release with small map screen and internal test screen updates.",
+      type: "improvement",
+    },
+    {
+      version: "1.9.9",
+      date: "2026-11-29",
+      text: "Removed the experimental Android route info widget module and cleaned up related navigation/widget code.",
+      type: "improvement",
+    },
+    {
+      version: "1.9.8",
+      date: "2026-11-22",
+      text: "Added a Nowhere promo card, refreshed the app info screen, and improved city/POI geocoding and Overpass result handling.",
+      type: "feature",
+    },
+    {
+      version: "1.9.7",
+      date: "2026-11-20",
+      text: "New city download sheet and improved offline city data, POI icon and ranking updates, dark map style refinements, and better map/saved/city screen behavior.",
+      type: "feature",
+    },
+    {
+      version: "1.9.6",
+      date: "2026-11-14",
+      text: "Added public transit routing with itinerary cards, date/time picker, detailed transit steps, and transit route rendering in the route sheet.",
+      type: "feature",
+    },
+    {
+      version: "1.9.5",
+      date: "2026-11-14",
+      text: "Added a Nowhere promo card to onboarding and polished related announcement/auth visuals.",
+      type: "feature",
+    },
+    {
+      version: "1.9.4",
+      date: "2026-11-13",
+      text: "Reorganized app routes into helper, legal, and profile screen groups, with privacy policy and navigation path updates.",
+      type: "improvement",
+    },
+    {
+      version: "1.9.3",
+      date: "2026-11-13",
+      text: "Added optional TomTom traffic flow and incident layers through a Supabase proxy, with map style controls and updated legal/licenses information.",
+      type: "feature",
+    },
+    {
+      version: "1.9.2",
+      date: "2026-11-02",
+      text: "Introduced an experimental Android route info widget with live navigation updates and supporting widget theme/route snapshot modules.",
+      type: "feature",
+    },
+    {
+      version: "1.9.1",
+      date: "2026-11-01",
+      text: "Added low power mode with adaptive performance detection, reducing map and marker workload on slower devices.",
+      type: "feature",
+    },
+    {
+      version: "1.9.0",
+      date: "2026-09-30",
+      text: "Refreshed licenses and README, and polished the update screen and in-app update experience.",
+      type: "improvement",
+    },
+    {
       version: "1.8.9",
       date: "2026-09-30",
       text: "Moved to the stable Expo SDK and refreshed the whole dependency tree for a more reliable build, smaller app size and smoother performance.",
