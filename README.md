@@ -32,6 +32,8 @@ Atlasys is a privacy-first, open-source map app that gives you offline maps, 3D 
 
 Map data comes from [OpenStreetMap](https://openstreetmap.org) under the ODbL license. Routing is powered by [OSRM](https://routing.openstreetmap.de), public transport connections by [Transitous](https://transitous.org). No proprietary map APIs. No hidden trackers.
 
+Atlasys is actively developed and will continue to be improved long-term.
+
 ---
 
 ## Screenshots
@@ -46,13 +48,18 @@ Map data comes from [OpenStreetMap](https://openstreetmap.org) under the ODbL li
 
 - **📍 Location sharing** — Share your live position with friends and family, end-to-end encrypted. Pair via QR code, protect the view with biometrics, and cut off access at any time.
 - **🗺️ Multi-stop route planning** — Plan routes with as many stops as you like, by car, bike or on foot, with turn-by-turn directions and spoken instructions.
+- **🚆 Public transit routing** — Plan public transport trips with itinerary cards, a date/time picker, detailed step-by-step transit instructions, and route rendering on the map.
+- **📥 City download sheet** — Download city areas for offline use with a dedicated download flow.
 - **⭐ Saved Places** — Save places, POIs and your own custom pins, back them up to a file and access them offline.
 - **🛡️ Zero tracking** — No location data sold. No ads. No behavioral profiles.
 - **📶 Offline maps** — Download a region before you travel and browse the map without a connection.
+- **🚦 Live traffic layers** — Optional TomTom traffic flow and incident layers, with attribution and legal information in the app.
 - **🌍 3D globe & buildings** — Explore cities in immersive 3D, tilt the map or zoom out to the whole planet.
 - **🍽️ POI filtering** — Find restaurants, cafés, hotels, bars and more right on the map.
 - **📖 Wikipedia integration** — Tap any city for info, photos and articles.
 - **🌦️ Weather** — Current conditions and a 7-day forecast for wherever you are.
+- **🔋 Low power mode** — Adaptive performance detection reduces map and marker workload on slower devices.
+- **🔄 In-app updater** — Small updates can be delivered directly in the app.
 - **🎨 Beautiful themes** — Light, Dark, Modern, Chill, Midnight, Ocean and Forest, plus three tab bar styles.
 - **🌐 3 languages** — English, German and Spanish.
 - **🔒 GDPR compliant** — Built with European privacy standards from day one.
@@ -122,12 +129,14 @@ For security vulnerabilities, please email **cactus_apps@proton.me** instead of 
 | Maps              | MapLibre + OpenFreeMap / bundled styles   |
 | Routing           | OSRM (routing.openstreetmap.de)           |
 | Public transport  | Transitous / MOTIS 2 (api.transitous.org) |
+| Traffic data      | TomTom (flow + incidents via proxy)       |
 | Live sharing      | Supabase Realtime + NaCl encryption       |
 | Auth & sync       | Supabase (email, Google, hCaptcha)        |
 | Offline maps      | expo-sqlite + custom MBTiles              |
 | Offline storage   | AsyncStorage + expo-secure-store          |
 | Animations        | react-native-reanimated + gesture-handler |
 | State             | Zustand                                   |
+| Updates           | Expo Updates (in-app OTA updates)         |
 | Crash reporting   | Sentry (opt-out)                          |
 | Analytics         | PostHog (opt-in)                          |
 | Navigation voices | react-native-tts                          |
