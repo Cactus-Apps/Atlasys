@@ -1,5 +1,5 @@
 import { GeoJSONSource } from "react-native-maplibre-gl-js";
-import type { TransitItinerary } from "@/lib/transit/types";
+import type { TransitItinerary } from "@/lib/geocoding/transit/types";
 
 interface Props {
   itinerary: TransitItinerary | null;

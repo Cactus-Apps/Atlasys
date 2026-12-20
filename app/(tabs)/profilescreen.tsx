@@ -15,7 +15,6 @@ import {
   ChevronRight,
   HardDrive,
   Info,
-  MapIcon,
   MapPin,
   MessageCircleQuestionMark,
   SettingsIcon,
@@ -29,14 +28,15 @@ import {
   GestureHandlerRootView,
   ScrollView,
 } from "react-native-gesture-handler";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import * as Application from "expo-application";
 import { UpdateBanner } from "@/components/overlays/UpdateBanner";
 import { useAuthStore } from "@/lib/storage/zustand";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
 import { useSharingStore } from "@/lib/sharing/state";
 import { killSwitchText, SUPPORT_EMAIL } from "@/lib/sharing/killSwitch";
 import { withSeasonalHat } from "@/lib/avatar/avatar-utils";
+import { logError } from "@/lib/logs/errorLog";
 
 export function ProfileScreen() {
   const { t } = useTranslation();
@@ -137,15 +137,6 @@ export function ProfileScreen() {
             bg: "rgba(226, 220, 220, 0.58)",
             bgDark: "rgba(255,255,255,0.05)",
             route: "/Storage",
-          },
-          {
-            label: t("Profile_just_map"),
-            sub: t("Profile_just_map_sub"),
-            icon: MapIcon,
-            color: theme.white,
-            bg: "rgba(226, 220, 220, 0.58)",
-            bgDark: "rgba(255,255,255,0.05)",
-            route: "/just_map",
           },
         ],
       },
@@ -274,7 +265,7 @@ export function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.footer}
-          onPress={() => router.navigate("/test")}
+          onPress={() => logError("hi test", " ProfileScreen")}
         >
           <Text style={styles.footerText}>Version {version} • Atlasys </Text>
         </TouchableOpacity>

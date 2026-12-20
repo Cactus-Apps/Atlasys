@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { Bookmark, HelpCircle, MapIcon, User } from "lucide-react-native";
 import React, { ReactNode } from "react";
 import { Pressable } from "react-native";
-import { AppThemeReturn } from "@/lib/theme";
+import { AppThemeReturn } from "@/lib/helper/theme";
 
 type Props = {
   theme: AppThemeReturn;
@@ -21,7 +21,9 @@ export function TabBarModern({ theme, children }: Props) {
           backgroundColor: theme.bg,
         },
         headerShown: false,
-        tabBarButton: (props: any) => <Pressable {...props} android_ripple={null} />,
+        tabBarButton: (props: any) => (
+          <Pressable {...props} android_ripple={null} />
+        ),
         tabBarInactiveTintColor: theme.subTextColor,
         tabBarActiveTintColor: theme.accentColor,
         tabBarIcon: ({ color, size }: any) => {

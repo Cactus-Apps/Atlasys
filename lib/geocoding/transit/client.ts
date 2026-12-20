@@ -1,5 +1,4 @@
-import * as Sentry from "@sentry/react-native";
-import { safeFetchJson } from "@/lib/fetchJson";
+import { safeFetchJson } from "@/lib/helper/fetchJson";
 import { TRANSIT_API_BASE, TRANSIT_USER_AGENT } from "./config";
 import { decodeMotisPolyline } from "./polyline";
 import {
@@ -16,6 +15,7 @@ import type {
   TransitLeg,
   TransitStop,
 } from "./types";
+import { logError } from "@/lib/logs/errorLog";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const CACHE_TTL_MS = 60_000;
@@ -177,8 +177,8 @@ async function fetchSegment(
     const result = normalizeItineraries(json.itineraries);
     segmentCache.set(key, { at: Date.now(), value: result });
     return result;
-  } catch (error) {
-    Sentry.captureException(error);
+  } catch (err) {
+    logError(err, "clientside-transit-fetch");
     return null;
   } finally {
     clearTimeout(timeout);

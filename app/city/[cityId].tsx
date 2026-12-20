@@ -7,7 +7,6 @@ import {
   GeoJSONSource,
 } from "react-native-maplibre-gl-js";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Sentry from "@sentry/react-native";
 import {
   ArrowLeft,
   Heart,
@@ -66,7 +65,7 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { useTranslation } from "react-i18next";
 import { Image as ExpoImage } from "expo-image";
 import cityStyle from "@/assets/map/city-style.json";
@@ -84,7 +83,7 @@ import {
   type CityTransitStop,
   type TransitRoute,
 } from "@/lib/geocoding/cityoverpass";
-import { safeFetchJson } from "@/lib/fetchJson";
+import { safeFetchJson } from "@/lib/helper/fetchJson";
 import { rankCityPOIs } from "@/lib/geocoding/poiRanking";
 import CityDownloadSheet from "@/components/sheets_modal/CityDownloadSheet";
 import { useCityDownloads } from "@/lib/storage/cityDownloadStore";
@@ -101,9 +100,10 @@ import BottomPanel, {
   SCREEN_HEIGHT,
 } from "@/components/sheets_modal/BottomPanel";
 import { StopToast } from "@/components/overlays/StopToast";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
 import CityLoadingSkeleton from "@/components/city/CityLoadingSkeleton";
 import { deleteCachedThumbnail } from "@/lib/storage/thumbnailCache";
+import { logError } from "@/lib/logs/errorLog";
 
 type TabName = "discover" | "transit" | "info";
 
@@ -200,7 +200,9 @@ export default function CityScreen() {
   const addPoi = useAuthStore((s) => s.addPoi);
   const removePoi = useAuthStore((s) => s.removePoi);
   const poiSaved = useAuthStore((s) =>
-    selectedPOI ? s.savedPois.some((p) => p.osmId === selectedPOI.osmId) : false,
+    selectedPOI
+      ? s.savedPois.some((p) => p.osmId === selectedPOI.osmId)
+      : false,
   );
 
   const poiDetailsCache = useRef<Record<number, OverpassPOIDetails>>({});
@@ -247,7 +249,7 @@ export default function CityScreen() {
       .catch((err: any) => {
         if (!cancelled) {
           const msg = err?.message || String(err);
-          Sentry.captureException(err);
+          logError(err, "city-map");
           setErrorPOI(msg.substring(0, 120));
           setLoadingPOI(false);
         }
@@ -273,7 +275,7 @@ export default function CityScreen() {
       .catch((err: any) => {
         if (!cancelled) {
           const msg = err?.message || String(err);
-          Sentry.captureException(err);
+          logError(err, "city-map");
           setErrorTransit(msg.substring(0, 120));
           setLoadingTransit(false);
         }
@@ -335,7 +337,8 @@ export default function CityScreen() {
               );
               const cmData = await safeFetchJson(cmRes);
               const imageTitles =
-                cmData?.query?.categorymembers?.map((cm: any) => cm.title) || [];
+                cmData?.query?.categorymembers?.map((cm: any) => cm.title) ||
+                [];
 
               if (imageTitles.length > 0) {
                 const titlesQuery = imageTitles
@@ -350,18 +353,34 @@ export default function CityScreen() {
                   const isJunk = (url: string) => {
                     const lower = url.toLowerCase();
                     return [
-                      "locator_map", "location_map", "relief_map",
-                      "topographic", "orthophoto", "_map.", "karte.",
-                      "flag_of", "flagge_", "coat_of_arms", "wappen_",
-                      "klimadiagramm", "climograph", "icon", "logo",
-                      ".svg", "blank_", "placeholder", "no_image",
+                      "locator_map",
+                      "location_map",
+                      "relief_map",
+                      "topographic",
+                      "orthophoto",
+                      "_map.",
+                      "karte.",
+                      "flag_of",
+                      "flagge_",
+                      "coat_of_arms",
+                      "wappen_",
+                      "klimadiagramm",
+                      "climograph",
+                      "icon",
+                      "logo",
+                      ".svg",
+                      "blank_",
+                      "placeholder",
+                      "no_image",
                       "transparent",
                     ].some((w) => lower.includes(w));
                   };
                   Object.values(iiData.query.pages).forEach((p: any) => {
                     const info = p.imageinfo?.[0];
                     const raw = info?.thumburl || info?.url;
-                    const canonical = raw ? raw.split("?")[0].split("#")[0] : raw;
+                    const canonical = raw
+                      ? raw.split("?")[0].split("#")[0]
+                      : raw;
                     if (
                       canonical &&
                       !isJunk(canonical) &&
@@ -380,8 +399,8 @@ export default function CityScreen() {
               }
             }
           }
-        } catch (e) {
-          Sentry.captureException(e);
+        } catch (err) {
+          logError(err, "city-map");
         }
 
         const thumbnail = imageUrls[0]?.previewUrl || null;
@@ -391,8 +410,8 @@ export default function CityScreen() {
           thumbnail,
           images: imageUrls,
         });
-      } catch (e) {
-        Sentry.captureException(e);
+      } catch (err) {
+        logError(err, "city-map");
       } finally {
         finished = true;
         if (!controller.signal.aborted) setLoadingArticle(false);
@@ -448,8 +467,7 @@ export default function CityScreen() {
         latitude: poi.lat,
         longitude: poi.lon,
         image: poi.image || null,
-        openingHours:
-          poiDetails?.openingHours || poi.openingHours || null,
+        openingHours: poiDetails?.openingHours || poi.openingHours || null,
         description: poiDetails?.description || poi.description || null,
         website: poiDetails?.website || poi.website || null,
       });
@@ -810,7 +828,11 @@ export default function CityScreen() {
             onPress={togglePoiSave}
             style={[
               styles.poiIconBtn,
-              { backgroundColor: poiSaved ? theme.primary + "22" : theme.cardBgSecondary },
+              {
+                backgroundColor: poiSaved
+                  ? theme.primary + "22"
+                  : theme.cardBgSecondary,
+              },
             ]}
           >
             {poiSaved ? (
@@ -1058,7 +1080,6 @@ export default function CityScreen() {
         <FlashList
           data={pois.slice(0, visiblePoiCount)}
           keyExtractor={(item) => String(item.osmId)}
-
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 16 }}
           renderItem={({ item }) => {
@@ -1140,9 +1161,7 @@ export default function CityScreen() {
             visiblePoiCount < pois.length ? (
               <TouchableOpacity
                 onPress={() =>
-                  setVisiblePoiCount((prev) =>
-                    Math.min(prev + 10, pois.length),
-                  )
+                  setVisiblePoiCount((prev) => Math.min(prev + 10, pois.length))
                 }
                 style={styles.showMoreBtn}
               >

@@ -15,8 +15,8 @@ import {
   X,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 
 interface Props {
   visible: boolean;

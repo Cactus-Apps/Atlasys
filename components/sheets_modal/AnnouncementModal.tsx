@@ -10,12 +10,11 @@ import {
 } from "react-native";
 import { Sparkles, X, Github } from "lucide-react-native";
 import { Announcement, markAllSeen } from "@/lib/hooks/announcements";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
-
 import { Image } from "expo-image";
-import * as Sentry from "@sentry/react-native";
+import { logError } from "@/lib/logs/errorLog";
 
 const ORION_STORE_URL = "com.orion.store://";
 const ORION_STORE_FALLBACK =
@@ -145,16 +144,16 @@ export default function AnnouncementModal({ announcements, onClose }: Props) {
       } else {
         await Linking.openURL(ORION_STORE_FALLBACK);
       }
-    } catch (error) {
-      Sentry.captureException(error);
+    } catch (err) {
+      logError(err, "Announcements");
     }
   }, []);
 
   const handleReleasePage = useCallback(async () => {
     try {
       await Linking.openURL(RELEASE_PAGE_URL);
-    } catch (error) {
-      Sentry.captureException(error);
+    } catch (err) {
+      logError(err, "Announcements");
     }
   }, []);
 

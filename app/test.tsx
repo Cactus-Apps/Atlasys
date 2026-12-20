@@ -19,10 +19,10 @@ import {
   POI_ICON_IDS,
   buildCustomPoiStyle,
   usePoiIconUris,
-} from "@/lib/map/poiCategories";
+} from "@/lib/geocoding/poiCategories";
 import darkStyle from "@/assets/map/dark-style.json";
 import { LocationCoords, useLocation } from "@/lib/geocoding/location";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { darken } from "./(tabs)/mapscreen";
 import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
 

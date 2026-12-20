@@ -6,7 +6,7 @@ import {
   readAsStringAsync,
   deleteAsync,
 } from "expo-file-system/legacy";
-import * as Sentry from "@sentry/react-native";
+import { logError } from "../logs/errorLog";
 
 export const MBTILES_DIR = documentDirectory + "mbtiles/";
 
@@ -50,9 +50,9 @@ export async function listMBTiles(): Promise<MBTilesInfo[]> {
       } catch {}
     }
     return results.sort((a, b) => b.createdAt - a.createdAt);
-  } catch (error: any) {
-    if (error?.message?.includes("doesn't exist")) return [];
-    Sentry.captureException(error);
+  } catch (err: any) {
+    if (err?.message?.includes("doesn't exist")) return [];
+    logError(err, "marker-backup-tiles-mb");
     return [];
   }
 }

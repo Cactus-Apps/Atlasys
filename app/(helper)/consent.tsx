@@ -11,10 +11,9 @@ import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
-import * as Sentry from "@sentry/react-native";
 import { ShieldAlert, Check, ChevronRight } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useAuth } from "@/lib/auth/auth-context";
 import { supabase } from "@/lib/auth/supabase";
 import {
@@ -22,7 +21,8 @@ import {
   APP_VERSION,
   saveConsentLocally,
   syncConsentToServer,
-} from "@/lib/consent";
+} from "@/lib/auth/consent";
+import { logError } from "@/lib/logs/errorLog";
 
 export default function ConsentUpdateScreen() {
   const { t } = useTranslation();
@@ -46,8 +46,8 @@ export default function ConsentUpdateScreen() {
       if (user) {
         await syncConsentToServer(user.id, supabase);
       }
-    } catch (error) {
-      Sentry.captureException(error);
+    } catch (err) {
+      logError(err, "auth-context");
     }
     router.replace(user ? "/mapscreen" : "/auth");
   }, [acceptedTerms, acceptedPrivacy, user, router]);

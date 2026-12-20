@@ -1,5 +1,5 @@
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft, Scale } from "lucide-react-native";
 import React, { useMemo } from "react";

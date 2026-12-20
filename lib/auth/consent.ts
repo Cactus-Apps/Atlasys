@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Sentry from "@sentry/react-native";
 import * as Application from "expo-application";
 import { Platform } from "react-native";
+import { logError } from "../logs/errorLog";
 
-export const CONSENT_VERSION = "1.3";
+export const CONSENT_VERSION = "1.4";
 export const CONSENT_KEY = "atlasys_consent_v" + CONSENT_VERSION;
 export const APP_VERSION = Application.nativeApplicationVersion ?? "dev";
 
@@ -20,8 +20,8 @@ export async function getStoredConsent(): Promise<StoredConsent | null> {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
     return parsed as StoredConsent;
-  } catch (error) {
-    Sentry.captureException(error);
+  } catch (err) {
+    logError(err, "Consent-to-legal-terms");
     return null;
   }
 }
@@ -55,7 +55,7 @@ export async function syncConsentToServer(
       accepted_at: consent.acceptedAt,
       platform: consent.platform,
     });
-  } catch (error) {
-    Sentry.captureException(error);
+  } catch (err) {
+    logError(err, "Consent-to-legal-terms");
   }
 }

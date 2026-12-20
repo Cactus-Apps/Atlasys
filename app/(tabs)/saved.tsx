@@ -10,9 +10,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { ImageBackground } from "expo-image";
-import * as Sentry from "@sentry/react-native";
 import {
   MapPin,
   Share2,
@@ -30,7 +29,7 @@ import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
 import {
   placeCategoryColor,
   placeCategoryLabel,
@@ -48,6 +47,7 @@ import { getPOIIcon, poiBgColor, poiColor } from "@/lib/geocoding/poiIcons";
 import { useLowPowerMode } from "@/lib/performance/lowPowerMode";
 import { useCityDownloads } from "@/lib/storage/cityDownloadStore";
 import { cityKeyFromName } from "@/lib/storage/offlineCity";
+import { logError } from "@/lib/logs/errorLog";
 
 export default function SavedScreen() {
   const { t, i18n } = useTranslation();
@@ -205,10 +205,7 @@ export default function SavedScreen() {
   };
 
   const handleCityDownload = (place: any) => {
-    if (
-      !Number.isFinite(place.latitude) ||
-      !Number.isFinite(place.longitude)
-    ) {
+    if (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
       return;
     }
     const cityId = cityKeyFromName(place.name);
@@ -235,7 +232,7 @@ export default function SavedScreen() {
         url: url,
       });
     } catch (err) {
-      Sentry.captureException(err);
+      logError(err, "saved");
     }
   };
 

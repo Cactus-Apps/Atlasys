@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/react-native";
+import { logError } from "../logs/errorLog";
 
 export type OsrmProfile = "driving" | "cycling" | "walking";
 
@@ -61,17 +61,10 @@ export async function fetchOsrmRoutes(
           continue;
         }
         if (json?.routes?.length) return json.routes;
-      } catch (e) {
-        sentryLogOnce(e);
+      } catch (err) {
+        logError(err, "osrm");
       }
     }
   }
   return null;
-}
-
-let loggedSentry = false;
-function sentryLogOnce(e: any): void {
-  if (loggedSentry) return;
-  loggedSentry = true;
-  Sentry.captureException(e);
 }

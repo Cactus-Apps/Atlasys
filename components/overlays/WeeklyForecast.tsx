@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { getWeatherIcon, getWeekdayLabel } from "./weatherCodeMap";
 import type { WeatherState } from "@/lib/hooks/useWeatherForecast";
 

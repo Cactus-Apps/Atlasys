@@ -11,9 +11,9 @@ import BottomSheet, {
   BottomSheetScrollView,
   BottomSheetTextInput,
 } from "@gorhom/bottom-sheet";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
-import { fetchOsrmRoutes, type OsrmProfile } from "@/lib/osrm";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
+import { fetchOsrmRoutes, type OsrmProfile } from "@/lib/geocoding/osrm";
 import {
   Car,
   Bike,
@@ -26,7 +26,6 @@ import {
   Bus,
   CalendarClock,
 } from "lucide-react-native";
-import * as Sentry from "@sentry/react-native";
 import { useTranslation } from "react-i18next";
 import type { CustomPlace } from "@/lib/storage/zustand";
 import {
@@ -36,9 +35,10 @@ import {
 import TransitDateTimePicker from "@/components/transit/TransitDateTimePicker";
 import TransitItineraryCard from "@/components/transit/TransitItineraryCard";
 import TransitItineraryDetails from "@/components/transit/TransitItineraryDetails";
-import { fetchTransitItineraries } from "@/lib/transit/client";
-import { TRANSIT_ENABLED } from "@/lib/transit/config";
-import type { TransitItinerary } from "@/lib/transit/types";
+import { fetchTransitItineraries } from "@/lib/geocoding/transit/client";
+import { TRANSIT_ENABLED } from "@/lib/geocoding/transit/config";
+import type { TransitItinerary } from "@/lib/geocoding/transit/types";
+import { logError } from "@/lib/logs/errorLog";
 
 type RoutePoint = {
   label: string;
@@ -318,7 +318,7 @@ export default function RouteSheet({
       const data = JSON.parse(text);
       return Array.isArray(data) ? data : [];
     } catch (err: any) {
-      Sentry.captureException(err);
+      logError(err, "RouteSheet");
       return [];
     }
   };
@@ -427,7 +427,7 @@ export default function RouteSheet({
       });
       onRouteReady(routes, profile as OsrmProfile);
     } catch (err: any) {
-      Sentry.captureException(err);
+      logError(err, "RouteSheet");
       if (requestId !== requestIdRef.current) return;
       setRouteError(
         profile === "transit"

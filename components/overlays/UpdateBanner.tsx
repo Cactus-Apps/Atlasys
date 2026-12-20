@@ -7,8 +7,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { X, Download, RotateCcw } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 import { useUpdate } from "@/lib/hooks/update-context";
 

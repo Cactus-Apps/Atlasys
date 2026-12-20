@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import * as Sentry from "@sentry/react-native";
 import {
   CITY_DEFAULT_MAX_ZOOM,
   CITY_DEFAULT_MIN_ZOOM,
@@ -10,6 +9,7 @@ import {
   type CityDownloadStatus,
   type CityOfflinePackage,
 } from "./offlineCity";
+import { logError } from "../logs/errorLog";
 
 export type CityDownloadTask = {
   status: CityDownloadStatus;
@@ -80,7 +80,7 @@ export const useCityDownloads = create<CityDownloadStore>((set, get) => ({
         return { packages: byId, tasks, loaded: true };
       });
     } catch (err) {
-      Sentry.captureException(err);
+      logError(err, "citymaps-download");
       set({ loaded: true });
     }
   },
@@ -152,7 +152,7 @@ export const useCityDownloads = create<CityDownloadStore>((set, get) => ({
         }
       })
       .catch((err) => {
-        Sentry.captureException(err);
+        logError(err, "citymaps-download");
         cancelRefs.delete(cityId);
         set((prev) => {
           const task = prev.tasks[cityId] ?? initialTask();

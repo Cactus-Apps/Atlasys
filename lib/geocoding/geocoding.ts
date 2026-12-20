@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/react-native";
+import { logError } from "../logs/errorLog";
 
 export async function reverseGeocode(
   lat: number,
@@ -23,7 +23,7 @@ export async function reverseGeocode(
       data.display_name?.split(",").slice(0, 2).join(", ") ?? defaultFallback
     );
   } catch (err: any) {
-    Sentry.captureException(err);
+    logError(err, "geocoding-helper");
     return defaultFallback;
   }
 }
@@ -50,7 +50,7 @@ export async function reverseGeocodeAddress(
       region: data.address?.state,
     };
   } catch (err: any) {
-    Sentry.captureException(err);
+    logError(err, "geocoding-helper");
     return {};
   }
 }

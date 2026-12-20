@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { View, Animated, Easing, Text } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -20,7 +20,6 @@ export default function CircularProgress({
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
-  // Animated ring progress
   const animatedProgress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -28,7 +27,7 @@ export default function CircularProgress({
       toValue: progress,
       duration: 300,
       easing: Easing.out(Easing.quad),
-      useNativeDriver: false, // SVG stroke props
+      useNativeDriver: false,
     }).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress]);
@@ -51,7 +50,6 @@ export default function CircularProgress({
       }}
     >
       <Svg width={size} height={size} style={{ position: "absolute" }}>
-        {/* Background track */}
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -60,7 +58,6 @@ export default function CircularProgress({
           strokeWidth={strokeWidth}
           fill="none"
         />
-        {/* Progress arc */}
         <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
@@ -71,13 +68,11 @@ export default function CircularProgress({
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
-          // Start at top instead of right
           rotation="-90"
           origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
 
-      {/* Center label */}
       <View style={{ alignItems: "center" }}>
         <Text
           style={{

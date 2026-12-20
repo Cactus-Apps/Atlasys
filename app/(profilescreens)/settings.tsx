@@ -1,7 +1,5 @@
 import { useRouter } from "expo-router";
 import {
-  BarChart3,
-  Bug,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -28,9 +26,8 @@ import {
 import * as Haptics from "expo-haptics";
 import { useAuthStore } from "@/lib/storage/zustand";
 import { useLowPowerMode } from "@/lib/performance/lowPowerMode";
-import { AppTheme, TabTheme, useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
-import { TabBarPreview } from "@/components/tab-bars/TabBarPreview";
+import { AppTheme, useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 
 export default function Settings() {
   const [ModalVisible, setModalVisible] = useState(false);
@@ -73,25 +70,7 @@ export default function Settings() {
   const currentLanguageLabel =
     languages.find((l) => l.code === i18n.language)?.label || "English";
 
-  const crashReportsOn = appSettings.crashReports !== false;
   const autoUpdateOn = appSettings.autoUpdateCheck !== false;
-  const pingOn = appSettings.ping === true;
-
-  const togglePrivacy = (
-    key: "crashReports" | "autoUpdateCheck" | "ping",
-    value: boolean,
-  ) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (key === "crashReports") {
-      updateSettings({ crashReports: value });
-      return;
-    }
-    if (key === "autoUpdateCheck") {
-      updateSettings({ autoUpdateCheck: value });
-      return;
-    }
-    updateSettings({ ping: value });
-  };
 
   const THEME_OPTIONS: {
     value: AppTheme;
@@ -121,24 +100,6 @@ export default function Settings() {
       previewSub: "#4A6A8A",
     },
     {
-      value: "modern",
-      labelKey: "Theme_label_modern",
-      previewBg: "#F8F8F8",
-      previewCard: "#FFFFFF",
-      previewAccent: "#007AFF",
-      previewText: "#111111",
-      previewSub: "#CCCCCC",
-    },
-    {
-      value: "chill",
-      labelKey: "Theme_label_chill",
-      previewBg: "#1C1C1C",
-      previewCard: "#2A2A2A",
-      previewAccent: "#CFA06B",
-      previewText: "#F5F0E8",
-      previewSub: "#555555",
-    },
-    {
       value: "midnight",
       labelKey: "Theme_label_midnight",
       previewBg: "#000000",
@@ -146,66 +107,6 @@ export default function Settings() {
       previewAccent: "#6C63FF",
       previewText: "#FFFFFF",
       previewSub: "#333333",
-    },
-    {
-      value: "ocean",
-      labelKey: "Theme_label_ocean",
-      previewBg: "#0A1628",
-      previewCard: "#0F2040",
-      previewAccent: "#00B4D8",
-      previewText: "#E0F0FF",
-      previewSub: "#1A3A5A",
-    },
-    {
-      value: "forest",
-      labelKey: "Theme_label_forest",
-      previewBg: "#F0F7EE",
-      previewCard: "#FFFFFF",
-      previewAccent: "#2E7D32",
-      previewText: "#1B3A2D",
-      previewSub: "#C8E6C9",
-    },
-  ];
-
-  const TAB_THEME_OPTIONS: {
-    value: TabTheme;
-    labelKey: string;
-    previewBg: string;
-    previewCard: string;
-    previewAccent: string;
-    previewText: string;
-    previewSub: string;
-    beta: boolean;
-  }[] = [
-    {
-      value: "modern",
-      labelKey: "TabTheme_label_modern",
-      previewBg: theme.bg,
-      previewCard: theme.cardBg,
-      previewAccent: theme.accentColor,
-      previewText: theme.textColor,
-      previewSub: theme.subTextColor,
-      beta: false,
-    },
-    {
-      value: "new",
-      labelKey: "TabTheme_label_new",
-      previewBg: theme.bg,
-      previewCard: theme.cardBg,
-      previewAccent: theme.accentColor,
-      previewText: theme.textColor,
-      previewSub: theme.subTextColor,
-      beta: false,
-    },
-    {
-      value: "native",
-      labelKey: "TabTheme_label_native",
-      previewBg: theme.bg,
-      previewCard: theme.cardBg,
-      previewAccent: theme.accentColor,
-      previewText: theme.textColor,
-      previewSub: theme.subTextColor,
-      beta: false,
     },
   ];
 
@@ -384,115 +285,6 @@ export default function Settings() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("TabBar Style")}</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              gap: 12,
-              paddingBottom: 8,
-            }}
-          >
-            {TAB_THEME_OPTIONS.map((opt) => {
-              const isActive = appSettings.tabTheme === opt.value;
-              return (
-                <TouchableOpacity
-                  key={opt.value}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    updateSettings({ tabTheme: opt.value });
-                  }}
-                  activeOpacity={0.8}
-                  style={{ alignItems: "center", width: 110 }}
-                >
-                  <View
-                    style={[
-                      {
-                        width: 110,
-                        height: 55,
-                        borderRadius: 16,
-                        backgroundColor: opt.previewBg,
-                        borderWidth: isActive ? 2.5 : 1,
-                        borderColor: isActive
-                          ? opt.previewAccent
-                          : "rgba(128,128,128,0.2)",
-                        overflow: "hidden",
-                        position: "relative",
-                      },
-                    ]}
-                  >
-                    <TabBarPreview
-                      type={opt.value}
-                      isActive={isActive}
-                      bg={opt.previewBg}
-                      card={opt.previewCard}
-                      accent={opt.previewAccent}
-                      text={opt.previewText}
-                      sub={opt.previewSub}
-                    />
-
-                    {opt.beta && (
-                      <View
-                        style={{
-                          position: "absolute",
-                          top: 4,
-                          right: 4,
-                          backgroundColor: opt.previewAccent,
-                          paddingHorizontal: 5,
-                          paddingVertical: 1.5,
-                          borderRadius: 4,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 8,
-                            fontFamily: fonts.bold,
-                            color: "#fff",
-                            letterSpacing: 0.5,
-                          }}
-                        >
-                          BETA !
-                        </Text>
-                      </View>
-                    )}
-
-                    {isActive && (
-                      <View
-                        style={{
-                          position: "absolute",
-                          bottom: 4,
-                          right: 4,
-                          width: 20,
-                          height: 20,
-                          borderRadius: 10,
-                          backgroundColor: opt.previewAccent,
-                          justifyContent: "center",
-                          alignItems: "center",
-                        }}
-                      >
-                        <Check size={12} color="#fff" strokeWidth={3} />
-                      </View>
-                    )}
-                  </View>
-
-                  <Text
-                    style={{
-                      marginTop: 8,
-                      fontSize: 13,
-                      fontFamily: isActive ? fonts.bold : fonts.medium,
-                      color: isActive ? theme.accentColor : theme.subTextColor,
-                    }}
-                  >
-                    {t(opt.labelKey)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
           <Text style={styles.sectionTitle}>
             {t("Settings_section_Performance")}
           </Text>
@@ -523,9 +315,7 @@ export default function Settings() {
                   <TouchableOpacity
                     key={opt.value}
                     onPress={() => {
-                      Haptics.impactAsync(
-                        Haptics.ImpactFeedbackStyle.Medium,
-                      );
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                       updateSettings({ lowPowerMode: opt.value });
                     }}
                     activeOpacity={0.8}
@@ -538,9 +328,7 @@ export default function Settings() {
                         ? theme.primary
                         : theme.cardBgSecondary,
                       borderWidth: 1,
-                      borderColor: isActive
-                        ? theme.primary
-                        : theme.borderColor,
+                      borderColor: isActive ? theme.primary : theme.borderColor,
                     }}
                   >
                     <Text
@@ -589,10 +377,7 @@ export default function Settings() {
           <View style={styles.card}>
             <View style={styles.toggleRow}>
               <View style={styles.menuIconContainer}>
-                <SettingsIcon
-                  size={22}
-                  color={crashReportsOn ? theme.primary : theme.subTextColor}
-                />
+                <SettingsIcon size={22} color={theme.primary} />
               </View>
               <View style={styles.menuTextContainer}>
                 <TouchableOpacity onPress={() => Linking.openSettings()}>
@@ -603,35 +388,6 @@ export default function Settings() {
               <ChevronRight size={18} color={theme.chevronColor} />
             </View>
 
-            <View style={styles.separator} />
-            <View style={styles.toggleRow}>
-              <View style={styles.menuIconContainer}>
-                <Bug
-                  size={22}
-                  color={crashReportsOn ? theme.primary : theme.subTextColor}
-                />
-              </View>
-              <View style={styles.menuTextContainer}>
-                <Text style={styles.menuLabel}>
-                  {t("Settings_crash_reports_label")}
-                </Text>
-                <Text style={styles.menuValue}>
-                  {t("Settings_crash_reports_sub")}
-                </Text>
-              </View>
-              <Switch
-                value={crashReportsOn}
-                onValueChange={(v) => togglePrivacy("crashReports", v)}
-                trackColor={{
-                  false: theme.cardBgSecondary,
-                  true: theme.primaryLight,
-                }}
-                thumbColor={crashReportsOn ? theme.primary : theme.white}
-                ios_backgroundColor={
-                  Platform.OS === "ios" ? theme.cardBgSecondary : undefined
-                }
-              />
-            </View>
             <View style={styles.separator} />
             <View style={styles.toggleRow}>
               <View style={styles.menuIconContainer}>
@@ -650,41 +406,12 @@ export default function Settings() {
               </View>
               <Switch
                 value={autoUpdateOn}
-                onValueChange={(v) => togglePrivacy("autoUpdateCheck", v)}
+                onValueChange={(v) => updateSettings({ autoUpdateCheck: v })}
                 trackColor={{
                   false: theme.cardBgSecondary,
                   true: theme.primaryLight,
                 }}
                 thumbColor={autoUpdateOn ? theme.primary : theme.white}
-                ios_backgroundColor={
-                  Platform.OS === "ios" ? theme.cardBgSecondary : undefined
-                }
-              />
-            </View>
-            <View style={styles.separator} />
-            <View style={styles.toggleRow}>
-              <View style={styles.menuIconContainer}>
-                <BarChart3
-                  size={22}
-                  color={pingOn ? theme.primary : theme.subTextColor}
-                />
-              </View>
-              <View style={styles.menuTextContainer}>
-                <Text style={styles.menuLabel}>
-                  {t("Settings_analytics_toggle")}
-                </Text>
-                <Text style={styles.menuValue}>
-                  {t("Settings_analytics_toggle_sub")}
-                </Text>
-              </View>
-              <Switch
-                value={pingOn}
-                onValueChange={(v) => togglePrivacy("ping", v)}
-                trackColor={{
-                  false: theme.cardBgSecondary,
-                  true: theme.primaryLight,
-                }}
-                thumbColor={pingOn ? theme.primary : theme.white}
                 ios_backgroundColor={
                   Platform.OS === "ios" ? theme.cardBgSecondary : undefined
                 }

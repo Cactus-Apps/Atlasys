@@ -6,11 +6,10 @@ import {
   MapRef,
   GeoJSONSource,
 } from "react-native-maplibre-gl-js";
-import TrafficLayer from "@/components/map/TrafficLayer";
-import { useTrafficConfig } from "@/lib/traffic/useTrafficConfig";
-import { TRAFFIC_LEGAL_URL } from "@/lib/traffic/config";
+import TrafficLayer from "@/components/layers/TrafficLayer";
+import { useTrafficConfig } from "@/lib/geocoding/traffic/useTrafficConfig";
+import { TRAFFIC_LEGAL_URL } from "@/lib/geocoding/traffic/config";
 import * as Location from "expo-location";
-import * as Sentry from "@sentry/react-native";
 import { activateKeepAwake, deactivateKeepAwake } from "expo-keep-awake";
 import Tts from "@iternio/react-native-tts";
 
@@ -31,10 +30,10 @@ import {
   AppState,
   Linking,
 } from "react-native";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { useAuthStore } from "@/lib/storage/zustand";
-import { fonts } from "@/lib/fonts";
-import { fetchOsrmRoutes } from "@/lib/osrm";
+import { fonts } from "@/lib/helper/fonts";
+import { fetchOsrmRoutes } from "@/lib/geocoding/osrm";
 import { useTranslation } from "react-i18next";
 import i18n from "@/app/i18n";
 import {
@@ -49,7 +48,8 @@ import {
 } from "lucide-react-native";
 import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
 import { darken } from "../(tabs)/mapscreen";
-import { getInstructionText } from "@/lib/navigation/instructions";
+import { getInstructionText } from "@/lib/geocoding/instructions";
+import { logError } from "@/lib/logs/errorLog";
 
 function pointToSegmentDist(
   px: number,
@@ -232,8 +232,8 @@ export default function NavigationScreen() {
     ) => {
       try {
         return await fetchOsrmRoutes(from, to, profile);
-      } catch (e) {
-        Sentry.captureException(e);
+      } catch (err) {
+        logError(err, "navigation");
         return null;
       }
     },
@@ -307,7 +307,7 @@ export default function NavigationScreen() {
       } catch (e) {
         const err = e as Error;
         console.warn("[Speech] Fehler:", err?.message ?? e);
-        Sentry.captureException(e);
+        logError(err, "navigation");
         const msg = err?.message ?? String(e);
         setSpeechError(true);
         setSpeechNoEngine(msg === "no_engine" || msg === "not_ready");
@@ -328,9 +328,8 @@ export default function NavigationScreen() {
         setSpeechNoEngine(false);
         setSpeechError(false);
       }
-    } catch (e) {
-      console.warn("[Speech] Engine-Installation fehlgeschlagen:", e);
-      Sentry.captureException(e);
+    } catch (err) {
+      logError(err, "navigation");
       setSpeechErrorMsg(t("Nav_engine_install_failed"));
     }
   }, [t, setSpeechError, setSpeechErrorMsg, setSpeechNoEngine]);
@@ -403,8 +402,8 @@ export default function NavigationScreen() {
         },
       );
       if (!cancelled) subRef.current = sub;
-    } catch (e) {
-      Sentry.captureException(e);
+    } catch (err) {
+      logError(err, "navigation");
     }
   }, [stopped]);
 

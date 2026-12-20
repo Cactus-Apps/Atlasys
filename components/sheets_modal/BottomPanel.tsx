@@ -7,7 +7,7 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from "react-native-reanimated";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 
 export const SCREEN_HEIGHT = Dimensions.get("window").height;
 const DIVIDER_HEIGHT = 28;
@@ -27,16 +27,19 @@ export default function BottomPanel({ children, splitPosition }: Props) {
 
   const SNAP_POINTS = [MIN_TOP, 0.35, 0.5, 0.6, MAX_TOP];
 
-  const snap = useCallback((toValue: number) => {
-    "worklet";
-    // eslint-disable-next-line react-hooks/immutability
-    splitPosition.value = withSpring(toValue, {
-      damping: 110,
-      mass: 4,
-      stiffness: 900,
-      overshootClamping: true,
-    });
-  }, [splitPosition]);
+  const snap = useCallback(
+    (toValue: number) => {
+      "worklet";
+      // eslint-disable-next-line react-hooks/immutability
+      splitPosition.value = withSpring(toValue, {
+        damping: 110,
+        mass: 4,
+        stiffness: 900,
+        overshootClamping: true,
+      });
+    },
+    [splitPosition],
+  );
 
   const panGesture = Gesture.Pan()
     .onStart(() => {
@@ -68,9 +71,7 @@ export default function BottomPanel({ children, splitPosition }: Props) {
   const s = getStyles(theme);
 
   return (
-    <Animated.View
-      style={[s.panel, { backgroundColor: theme.bg }, panelStyle]}
-    >
+    <Animated.View style={[s.panel, { backgroundColor: theme.bg }, panelStyle]}>
       <GestureDetector gesture={panGesture}>
         <View style={s.dragZone}>
           <View style={s.handleTrack}>

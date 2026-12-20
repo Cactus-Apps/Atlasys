@@ -1,13 +1,8 @@
-import { TabBars } from "@/components/tab-bars";
-import { TabBarNative } from "@/components/tab-bars/TabBarNative";
 import { Tabs } from "expo-router";
-import { useAuthStore } from "@/lib/storage/zustand";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchUnseen, Announcement } from "@/lib/hooks/announcements";
 import AnnouncementModal from "@/components/sheets_modal/AnnouncementModal";
 import DeleteRequestModal from "@/components/sheets_modal/DeleteRequestModal";
-import UpdateScreen from "@/components/sheets_modal/UpdateScreen";
-import { fetchCurrentVersion } from "@/lib/hooks/useUpdateInfo";
 import SurveyModal from "@/components/sheets_modal/SurveyModal";
 import GitHubStarModal from "@/components/sheets_modal/GitHubStarModal";
 import FeedbackModal from "@/components/sheets_modal/FeedbackModal";
@@ -19,7 +14,7 @@ import {
   revokeGoogleToken,
   DeleteRequest,
 } from "@/lib/hooks/deleteAccount";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { useTranslation } from "react-i18next";
 import { fetchActiveSurvey, Survey } from "@/lib/hooks/surveys";
 import {
@@ -28,19 +23,17 @@ import {
   shouldShowFeedback,
   markFeedbackShown,
 } from "@/lib/hooks/coldStartModals";
+import { TabBarModern } from "@/components/tab-bars/TabBarModern";
 
 type ColdStartModal = "survey" | "github" | "feedback" | null;
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useAppTheme();
-  const tabTheme = useAuthStore((s) => s.settings.tabTheme) ?? "modern";
   const { signOut, user } = useAuth();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [deleteReq, setDeleteReq] = useState<DeleteRequest | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showUpdateScreen, setShowUpdateScreen] = useState(false);
-  const [updateVersion, setUpdateVersion] = useState("");
   const deletingRef = useRef(false);
 
   const [activeSurvey, setActiveSurvey] = useState<Survey | null>(null);
@@ -49,21 +42,6 @@ export default function TabsLayout() {
   useEffect(() => {
     fetchUnseen().then(setAnnouncements);
   }, []);
-
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const checkForUpdate = async () => {
-      const lastSeen = useAuthStore.getState().lastSeenUpdateVersion;
-      const dbVersion = await fetchCurrentVersion();
-      if (dbVersion && dbVersion !== lastSeen) {
-        setUpdateVersion(dbVersion);
-        queueMicrotask(() => setShowUpdateScreen(true));
-      }
-    };
-
-    checkForUpdate();
-  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -143,8 +121,6 @@ export default function TabsLayout() {
     };
   }, [user?.id]);
 
-  const themeKey = `${theme.bg}|${theme.accentColor}|${theme.subTextColor}|${theme.borderColor}|${theme.theme}|${tabTheme}`;
-
   const handleDeleteClose = async () => {
     if (deletingRef.current) return;
     deletingRef.current = true;
@@ -155,18 +131,14 @@ export default function TabsLayout() {
 
   return (
     <>
-      {tabTheme === "native" ? (
-        <TabBarNative theme={theme} />
-      ) : (
-        <TabBars key={themeKey} tabTheme={tabTheme} theme={theme}>
-          <Tabs.Screen name="mapscreen" options={{ title: t("Tab_map") }} />
-          <Tabs.Screen name="saved" options={{ title: t("Tab_saved") }} />
-          <Tabs.Screen
-            name="profilescreen"
-            options={{ title: t("Tab_profile") }}
-          />
-        </TabBars>
-      )}
+      <TabBarModern theme={theme}>
+        <Tabs.Screen name="mapscreen" options={{ title: t("Tab_map") }} />
+        <Tabs.Screen name="saved" options={{ title: t("Tab_saved") }} />
+        <Tabs.Screen
+          name="profilescreen"
+          options={{ title: t("Tab_profile") }}
+        />
+      </TabBarModern>
       <AnnouncementModal
         announcements={announcements}
         onClose={() => setAnnouncements([])}
@@ -175,19 +147,6 @@ export default function TabsLayout() {
         visible={showDeleteModal}
         status={deleteReq?.status ?? null}
         onClose={handleDeleteClose}
-      />
-      <UpdateScreen
-        visible={showUpdateScreen}
-        version={updateVersion}
-        onClose={() => {
-          if (updateVersion) {
-            useAuthStore
-              .getState()
-              .setLastSeenUpdateVersion(updateVersion);
-          }
-          setShowUpdateScreen(false);
-          setUpdateVersion("");
-        }}
       />
       <SurveyModal
         visible={coldStartModal === "survey"}
@@ -201,6 +160,7 @@ export default function TabsLayout() {
       <FeedbackModal
         visible={coldStartModal === "feedback"}
         onClose={handleColdStartModalClose}
+        type="feedback"
       />
     </>
   );

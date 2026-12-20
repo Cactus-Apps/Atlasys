@@ -1,7 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import Svg, { Rect, Path, Line } from "react-native-svg";
 import { ChevronRight } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { useMemo } from "react";
 
 function CityMapsIcon({ size = 34 }) {
@@ -39,7 +39,7 @@ function CityMapsIcon({ size = 34 }) {
   );
 }
 
-export default function CityMapsButton({ onPress, isNew = true }: any) {
+export default function CityMapsButton({ onPress }: any) {
   const theme = useAppTheme();
   const styles = useMemo(() => getStyles(theme), [theme]);
 

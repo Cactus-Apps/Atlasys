@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 
 export function GoogleLogo({ size = 20 }: { size?: number }) {
@@ -75,7 +75,9 @@ export function OAuthProviderButtons({
           )}
         </View>
         <Text style={[styles.label, { color: googleText }]}>
-          {googleLoading ? t("Auth_google_signing_in") : t("Auth_google_sign_in")}
+          {googleLoading
+            ? t("Auth_google_signing_in")
+            : t("Auth_google_sign_in")}
         </Text>
       </TouchableOpacity>
     </View>

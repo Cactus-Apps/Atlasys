@@ -10,8 +10,8 @@ import {
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { X, MapPin, Save, Trash2, Route } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 import { reverseGeocode } from "@/lib/geocoding/geocoding";
 import {

@@ -6,8 +6,8 @@ import {
   ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { ChevronLeft, FileText } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -229,14 +229,6 @@ Full license text: https://github.com/Cactus-Apps/Atlasys/blob/master/LICENSE`,
     content: mit("Copyright (c) Supabase"),
   },
   {
-    title: "@sentry/react-native",
-    content: mit("Copyright (c) Functional Software, Inc. d/b/a Sentry"),
-  },
-  {
-    title: "posthog-react-native",
-    content: mit("Copyright (c) PostHog, Inc."),
-  },
-  {
     title: "react-native-maplibre-gl-js & MapLibre GL JS",
     content: `${mit("Copyright (c) MapLibre contributors")}
 
@@ -377,8 +369,8 @@ Real-time traffic flow and incident tiles via a Supabase proxy.
 Requests are proxied through Atlasys' Supabase Edge Function; the TomTom API key stays server-side.
 https://www.tomtom.com/legal/
 
-Supabase · Sentry · PostHog · hCaptcha
-Backend, crash reporting, opt-in analytics and bot protection,
+Supabase · hCaptcha
+Backend, opt-in analytics and bot protection,
 each governed by its own terms and privacy policy.`,
   },
 ];

@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { Download, X, AlertTriangle, CheckCircle2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { tilesForBounds, estimateSizeMB } from "@/lib/storage/mbtiles";
 import {
   cityBounds,

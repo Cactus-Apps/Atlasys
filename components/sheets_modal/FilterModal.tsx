@@ -44,8 +44,8 @@ import {
   FerrisWheel,
   Ambulance,
 } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 import type { FilterCategory, FilterItem } from "@/app/(tabs)/mapscreen";
 

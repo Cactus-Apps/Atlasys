@@ -1,6 +1,6 @@
 # ATLASYS – PRIVACY POLICY
 
-Last updated: November 2026 · Version 1.3
+Last updated: December 2026 · Version 1.4
 Controller: Cactus Apps · cactus_apps@proton.me
 Open Source: github.com/Cactus-Apps/Atlasys
 
@@ -20,14 +20,13 @@ Depending on how you use the App, we may process the following categories:
 
 • Identification data: Email address (required for account creation).
 • Account data: Profile information, account ID.
-• Usage data: Anonymous usage statistics via PostHog, only with your explicit
-consent given during onboarding.
 • Connection data: Login timestamps, IP address (temporary, not stored
 persistently).
 • Proof of consent: Timestamp and version of your acceptance of our Terms of
 Service and Privacy Policy, stored as required by Art. 7 GDPR.
-• Crash reports: Anonymous technical error data via Sentry to help us fix bugs.
-No location data is included.
+• Error logs: Technical error information is written to a local log file on your
+  device only when the app logs an error. These logs stay on your device and can
+  be viewed in the app. No error log data is transmitted to us automatically.
 
 ## 2. LOCATION DATA
 
@@ -119,11 +118,9 @@ claim is made.
 
 • Contract performance (Art. 6(1)(b)): Providing your account and core app
 functionality.
-• Consent (Art. 6(1)(a)): Location access, daily ping (PostHog), and crash
-reporting preferences chosen during onboarding. You may withdraw consent at
+• Consent (Art. 6(1)(a)): Location access preferences chosen during onboarding. You may withdraw consent at
 any time in the app settings.
-• Legitimate interests (Art. 6(1)(f)): Security logs, fraud prevention, and
-anonymous crash reporting to maintain app stability. These interests are
+• Legitimate interests (Art. 6(1)(f)): Security logs, fraud prevention, and security measures to maintain app stability. These interests are
 balanced against your rights and do not override them.
 • Legal obligation (Art. 6(1)(c)): Retention of consent records and compliance
 with applicable law.
@@ -137,13 +134,10 @@ is required under GDPR, one is in place.
 Data stored in the EU (Frankfurt). A data processing agreement is in place.
 Privacy policy: supabase.com/privacy
 
-• Sentry (crash reporting)
-Anonymous technical error reports only. No location data included.
-Privacy policy: sentry.io/privacy
-
-• PostHog (usage daily ping, only with your consent)
-You choose the level of daily ping, or none.
-Privacy policy: posthog.com/privacy
+• Local error log (on-device)
+Error details are stored locally on your device in the app's private storage.
+You can view the log in the app. No crash/error reports are sent to an external
+crash-reporting service.
 
 • OpenFreeMap / OpenStreetMap (map tiles)
 Anonymous tile requests. No personal data transmitted.
@@ -189,7 +183,9 @@ applicable law. Deleted within 30 days of an account deletion request.
 security purposes, then deleted.
 • Proof of consent: Retained as long as required to demonstrate compliance or
 until you withdraw consent.
-• Crash reports (Sentry): Retained according to Sentry's own retention policy.
+• Error logs (local): Stored only on your device in the app's private storage
+  until you clear them in the app or uninstall/clear app data. Not transmitted
+  to us automatically.
 • Local app data (offline maps, settings): Stored only on your device. Deleted
 when you uninstall the app or clear app data.
 • Live location sharing: Nothing is retained. Realtime broadcast messages are
@@ -200,9 +196,9 @@ your account. No location data is ever written to our database.
 ## 6. INTERNATIONAL DATA TRANSFERS
 
 Account data is stored on Supabase servers in the EU (Frankfurt region). Where
-data is transferred outside the EU/EEA by a processor (e.g. Sentry),
-this is done on the basis of appropriate safeguards such as an adequacy decision
-by the European Commission or EU Standard Contractual Clauses (SCCs).
+data is transferred outside the EU/EEA by a processor, this is done on the basis
+of appropriate safeguards such as an adequacy decision by the European Commission
+or EU Standard Contractual Clauses (SCCs).
 
 ## 7. YOUR RIGHTS UNDER GDPR
 

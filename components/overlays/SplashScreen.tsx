@@ -8,8 +8,8 @@ import Animated, {
   runOnJS,
 } from "react-native-reanimated";
 import { useEffect } from "react";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 
 const vectorLight = require("@/assets/images/icons/Vector-light.png");
 const vectorDark = require("@/assets/images/icons/Vector-dark.png");

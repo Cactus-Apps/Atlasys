@@ -1,11 +1,14 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { ChevronRight, Clock, Footprints } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
-import type { TransitItinerary } from "@/lib/transit/types";
-import { getTransitModeMeta } from "@/lib/transit/modeMeta";
-import { formatClock, formatTransitDuration } from "@/lib/transit/format";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
+import type { TransitItinerary } from "@/lib/geocoding/transit/types";
+import { getTransitModeMeta } from "@/lib/geocoding/transit/modeMeta";
+import {
+  formatClock,
+  formatTransitDuration,
+} from "@/lib/geocoding/transit/format";
 
 interface Props {
   itinerary: TransitItinerary;

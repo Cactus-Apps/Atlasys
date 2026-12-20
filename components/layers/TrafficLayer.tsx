@@ -1,10 +1,9 @@
-import React from "react";
 import { RasterTileSource } from "react-native-maplibre-gl-js";
 import {
   TRAFFIC_ATTRIBUTION,
   TRAFFIC_BEFORE_ID,
   trafficTileTemplate,
-} from "@/lib/traffic/config";
+} from "@/lib/geocoding/traffic/config";
 
 type Props = {
   enabled: boolean;

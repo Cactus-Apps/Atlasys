@@ -1,5 +1,5 @@
-import * as Sentry from "@sentry/react-native";
 import { useTranslation } from "react-i18next";
+import { logError } from "../logs/errorLog";
 
 export async function fetchCityDetails(cityName: string, countryCode?: string) {
   const { t, i18n } = useTranslation();
@@ -31,8 +31,7 @@ export async function fetchCityDetails(cityName: string, countryCode?: string) {
       type: "city",
     };
   } catch (err: any) {
-    Sentry.captureException(err);
-
+    logError(err, "City-Details-fetch");
     return null;
   }
 }

@@ -11,16 +11,19 @@ import {
 } from "react-native";
 import { Clock, ExternalLink, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
-import { TRANSIT_ATTRIBUTION_URL } from "@/lib/transit/config";
-import { getTransitModeMeta } from "@/lib/transit/modeMeta";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
+import { TRANSIT_ATTRIBUTION_URL } from "@/lib/geocoding/transit/config";
+import { getTransitModeMeta } from "@/lib/geocoding/transit/modeMeta";
 import {
   formatClock,
   formatTransitDistance,
   formatTransitDuration,
-} from "@/lib/transit/format";
-import type { TransitItinerary, TransitLeg } from "@/lib/transit/types";
+} from "@/lib/geocoding/transit/format";
+import type {
+  TransitItinerary,
+  TransitLeg,
+} from "@/lib/geocoding/transit/types";
 
 interface Props {
   visible: boolean;

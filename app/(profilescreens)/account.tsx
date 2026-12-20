@@ -16,7 +16,6 @@ import {
 } from "lucide-react-native";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import * as Sentry from "@sentry/react-native";
 import {
   ActivityIndicator,
   Alert,
@@ -28,7 +27,7 @@ import {
   ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { useAuthStore } from "@/lib/storage/zustand";
 import {
   BG_COLORS,
@@ -39,7 +38,8 @@ import {
   SKIN_COLORS,
   withSeasonalHat,
 } from "@/lib/avatar/avatar-utils";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
+import { logError } from "@/lib/logs/errorLog";
 
 interface DeleteRequest {
   id: string;
@@ -286,7 +286,7 @@ export default function AccountScreen() {
         .single();
 
       if (error) {
-        Sentry.captureException(error);
+        logError(error, "account");
         Alert.alert(t("Error"), t("Request_could_not_be_sent"));
       } else {
         Alert.alert(t("Success"), t("deletion_request_created"));
@@ -294,7 +294,7 @@ export default function AccountScreen() {
         updateProgress("pending");
       }
     } catch (err) {
-      Sentry.captureException(err);
+      logError(err, "account");
       Alert.alert(t("Error"), t("Request_could_not_be_sent"));
     } finally {
       setLoading(false);

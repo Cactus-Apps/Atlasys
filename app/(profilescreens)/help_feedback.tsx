@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useState } from "react";
 import {
   Linking,
   StyleSheet,
@@ -8,8 +9,8 @@ import {
   ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import {
   ChevronRight,
   Github,
@@ -21,29 +22,27 @@ import {
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import * as Sentry from "@sentry/react-native";
+import { logError } from "@/lib/logs/errorLog";
+import FeedbackModal from "@/components/sheets_modal/FeedbackModal";
+import { type FeedbackType } from "@/lib/feedback/submitFeedback";
 
 const HelpFeedback = () => {
   const theme = useAppTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const styles = getStyles(theme);
+  const [feedbackType, setFeedbackType] = useState<FeedbackType | null>(null);
 
   const openGithub = () => {
     Linking.openURL("https://github.com/Cactus-Apps/Atlasys/issues/new").catch(
-      (err) => Sentry.captureException(err),
+      (err) => logError(err, "help-feedback"),
     );
   };
 
   const openEmail = () => {
     Linking.openURL("mailto:cactus_apps@proton.me").catch((err) =>
-      Sentry.captureException(err),
+      logError(err, "help-feedback"),
     );
-  };
-
-  const handleBug = () => {
-    Sentry.setTag("type", "bug");
-    Sentry.showFeedbackWidget();
   };
 
   return (
@@ -100,7 +99,7 @@ const HelpFeedback = () => {
             <TouchableOpacity
               style={styles.menuItem}
               activeOpacity={0.7}
-              onPress={handleBug}
+              onPress={() => setFeedbackType("bugreport")}
             >
               <View
                 style={[
@@ -148,7 +147,7 @@ const HelpFeedback = () => {
 
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => router.navigate("/feature_request")}
+              onPress={() => setFeedbackType("feedback")}
               activeOpacity={0.7}
             >
               <View
@@ -172,6 +171,12 @@ const HelpFeedback = () => {
           </View>
         </View>
       </ScrollView>
+
+      <FeedbackModal
+        visible={feedbackType !== null}
+        type={feedbackType ?? "feedback"}
+        onClose={() => setFeedbackType(null)}
+      />
     </SafeAreaView>
   );
 };

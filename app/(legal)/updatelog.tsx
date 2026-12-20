@@ -7,8 +7,8 @@ import {
   View,
   TouchableOpacity,
 } from "react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import "@/app/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";

@@ -74,12 +74,26 @@ npm start
 
 The app requires a few external services to run fully. For most contributions
 (UI, navigation logic, offline maps) you only need the map-related variables.
-Supabase, Sentry, and RevenueCat keys are only needed if you are working on
-auth, crash reporting, or premium features.
+Supabase keys are only needed if you are working on auth or backend features.
 
 See `.env.example` for the full list.
 
 ---
+
+## Error logging
+
+Errors are logged locally on the device (no external crash-reporting service).
+Use the helpers in `lib/logs/errorLog.ts`:
+
+```ts
+import { logError, logMessage, readErrorLog, clearErrorLog, getErrorLogFile } from "@/lib/logs/errorLog";
+
+logError(err, "context");                              // log an Error/unknown
+logMessage("something happened", { extra: 1 }, "ctx"); // log a message
+const text = await readErrorLog();                     // read full log
+clearErrorLog();                                       // delete log file
+const file = getErrorLogFile();                        // File (documents/logs/app-errors.log)
+```
 
 ## Project Structure
 

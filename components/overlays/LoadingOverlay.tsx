@@ -8,8 +8,8 @@ import Animated, {
   withTiming,
   withSequence,
 } from "react-native-reanimated";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 
 export function LoadingOverlay() {

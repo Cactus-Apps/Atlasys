@@ -24,8 +24,8 @@ import {
 } from "react-native";
 import * as Application from "expo-application";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { PromoCard } from "@/components/overlays/promoCard";
 
 export default function Info() {

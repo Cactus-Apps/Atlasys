@@ -1,5 +1,5 @@
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { router } from "expo-router";
 import { ChevronLeft, Accessibility } from "lucide-react-native";
 import React, { useMemo } from "react";
@@ -35,7 +35,10 @@ export default function Accessibility_Statement() {
       <StatusBar barStyle={theme.isDark ? "light-content" : "dark-content"} />
 
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
           <ChevronLeft size={24} color={theme.textColor} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
@@ -81,14 +84,7 @@ export default function Accessibility_Statement() {
 }
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const {
-    bg,
-    cardBg,
-    textColor,
-    subTextColor,
-    borderColor,
-    isModern,
-  } = theme;
+  const { bg, cardBg, textColor, subTextColor, borderColor, isModern } = theme;
 
   return StyleSheet.create({
     root: {

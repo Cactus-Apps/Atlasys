@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/auth/supabase";
 import { useAuthStore } from "@/lib/storage/zustand";
-import * as Sentry from "@sentry/react-native";
+import { logError } from "../logs/errorLog";
 
 export interface DeleteRequest {
   id: string;
@@ -49,7 +49,7 @@ export async function revokeGoogleToken() {
       });
     }
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "delete-account");
   }
 }
 
@@ -63,17 +63,17 @@ export async function clearAllUserData(signOut: () => Promise<void>) {
       });
     }
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "delete-account");
   }
   try {
     await signOut();
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "delete-account");
   }
 
   try {
     useAuthStore.getState().clearStore({ preserveOnboarding: true });
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "delete-account");
   }
 }

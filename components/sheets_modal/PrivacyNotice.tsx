@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { ShieldCheck } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 
 type Props = {
   text: string;

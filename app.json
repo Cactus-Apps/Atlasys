@@ -2,7 +2,7 @@
   "expo": {
     "name": "Atlasys",
     "slug": "atlasys",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "orientation": "portrait",
     "icon": "assets/images/icons/adaptive-icon.png",
     "scheme": "atlasys",
@@ -50,14 +50,6 @@
       "favicon": "assets/images/icon.png"
     },
     "plugins": [
-      [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "project": "react-native",
-          "organization": "cactus-apps"
-        }
-      ],
       "expo-router",
       "expo-notifications",
       "expo-secure-store",
@@ -66,7 +58,6 @@
       "expo-font",
       "expo-image",
       "expo-sqlite",
-      "@sentry/react-native",
       "expo-status-bar",
       [
         "expo-camera",
@@ -99,6 +90,6 @@
     "updates": {
       "url": "https://u.expo.dev/753eb474-331e-49f0-a5a9-fa0d2431fe5e"
     },
-    "owner": "helloworld127"
+    "owner": "atlasys127"
   }
 }

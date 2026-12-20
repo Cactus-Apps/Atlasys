@@ -1,6 +1,6 @@
 # ATLASYS – TERMS OF USE
 
-Effective: September 2026 · Version 1.2
+Effective: December 2026 · Version 1.4
 Provider: Cactus Apps · cactus_apps@proton.me
 Open Source: github.com/Cactus-Apps/Atlasys
 
@@ -103,8 +103,7 @@ Atlasys uses external services governed by their own terms and privacy policies:
 • OSRM – routing.openstreetmap.de: route calculation
 • Nominatim – nominatim.openstreetmap.org: reverse geocoding
 • Supabase: authentication and data storage
-• Sentry: crash reporting
-• PostHog: usage daily ping (only with your consent)
+• Local error logs: stored on-device for debugging (viewable in the app)
 • TomTom: real-time traffic data (if enabled)
 
 Cactus Apps is not responsible for the content, availability, security, or data

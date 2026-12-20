@@ -26,8 +26,8 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useSharingStore } from "@/lib/sharing/state";
 import { sharingManager } from "@/lib/sharing/channel";
 import {

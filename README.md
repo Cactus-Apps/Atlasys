@@ -137,8 +137,7 @@ For security vulnerabilities, please email **cactus_apps@proton.me** instead of 
 | Animations        | react-native-reanimated + gesture-handler |
 | State             | Zustand                                   |
 | Updates           | Expo Updates (in-app OTA updates)         |
-| Crash reporting   | Sentry (opt-out)                          |
-| Analytics         | PostHog (opt-in)                          |
+| Error logs        | Stored locally on device (viewable in app) |
 | Navigation voices | react-native-tts                          |
 | Translations      | i18next (en, de, es)                      |
 

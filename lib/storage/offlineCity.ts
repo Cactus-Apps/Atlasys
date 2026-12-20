@@ -3,7 +3,6 @@ import {
   readAsStringAsync,
   writeAsStringAsync,
 } from "expo-file-system/legacy";
-import * as Sentry from "@sentry/react-native";
 import {
   deleteMBTiles,
   listMBTiles,
@@ -23,23 +22,16 @@ import {
   type OverpassPOIDetails,
 } from "@/lib/geocoding/overpass";
 import { rankCityPOIs } from "@/lib/geocoding/poiRanking";
+import { logError } from "../logs/errorLog";
 
 export const CITY_POI_LIMIT = 6;
 export const CITY_DOWNLOAD_RADIUS_KM = 5;
 export const CITY_DEFAULT_MIN_ZOOM = 8;
 export const CITY_DEFAULT_MAX_ZOOM = 14;
 
-export type CityDownloadPhase =
-  | "tiles"
-  | "pois"
-  | "transit"
-  | "finalizing";
+export type CityDownloadPhase = "tiles" | "pois" | "transit" | "finalizing";
 
-export type CityDownloadStatus =
-  | "downloading"
-  | "done"
-  | "cancelled"
-  | "error";
+export type CityDownloadStatus = "downloading" | "done" | "cancelled" | "error";
 
 export type CityDownloadProgress = {
   status: CityDownloadStatus;
@@ -160,7 +152,7 @@ export async function downloadCityPackage(
       cancelRef,
     );
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "offline-citymaps");
   }
 
   if (!regionInfo || cancelRef.cancelled) {
@@ -206,7 +198,7 @@ export async function downloadCityPackage(
           poi.lon,
         );
       } catch (err) {
-        Sentry.captureException(err);
+        logError(err, "offline-citymaps");
         poiDetails[String(poi.osmId)] = null;
       }
       report(onProgress, {
@@ -219,7 +211,7 @@ export async function downloadCityPackage(
       });
     }
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "offline-citymaps");
   }
 
   if (cancelRef.cancelled) {
@@ -247,7 +239,7 @@ export async function downloadCityPackage(
     });
     transit = await fetchTransitRoutes(latitude, longitude);
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "offline-citymaps");
   }
 
   if (cancelRef.cancelled) {
@@ -287,12 +279,9 @@ export async function downloadCityPackage(
   };
 
   try {
-    await writeAsStringAsync(
-      `${MBTILES_DIR}${id}.json`,
-      JSON.stringify(pkg),
-    );
+    await writeAsStringAsync(`${MBTILES_DIR}${id}.json`, JSON.stringify(pkg));
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "offline-citymaps");
     report(onProgress, {
       status: "error",
       percent: 0,
@@ -335,9 +324,7 @@ export async function readCityPackage(
       `${MBTILES_DIR}${cityDownloadId(cityId)}.json`,
     );
     const parsed = JSON.parse(raw) as Partial<CityOfflinePackage>;
-    return parsed.kind === "city"
-      ? (parsed as CityOfflinePackage)
-      : null;
+    return parsed.kind === "city" ? (parsed as CityOfflinePackage) : null;
   } catch {
     return null;
   }

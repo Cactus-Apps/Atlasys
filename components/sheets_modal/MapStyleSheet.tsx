@@ -10,8 +10,8 @@ import {
   Switch,
 } from "react-native";
 import { X, Car } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 import cityStyle from "@/assets/map/city-style.json";
 import sateliteStyle from "@/assets/map/satellite-style.json";

@@ -8,7 +8,6 @@ import {
   readAsStringAsync,
 } from "expo-file-system/legacy";
 import { Platform } from "react-native";
-import * as Sentry from "@sentry/react-native";
 import {
   serializeMarkers,
   parseMarkers,
@@ -16,6 +15,7 @@ import {
   MARKER_BACKUP_HEADER,
 } from "@/lib/storage/markerBackup";
 import type { CustomPlace } from "@/lib/storage/zustand";
+import { logError } from "../logs/errorLog";
 
 const MAX_BACKUP_SIZE = 25 * 1024 * 1024;
 
@@ -117,9 +117,9 @@ export async function importMarkersFromFile(): Promise<{
       truncatedAt: parsed.truncatedAt,
       canceled: false,
     };
-  } catch (e) {
-    if (!(e instanceof BackupFormatError)) Sentry.captureException(e);
-    throw e;
+  } catch (err) {
+    if (!(err instanceof BackupFormatError)) logError(err, "marker-backup");
+    throw err;
   }
 }
 

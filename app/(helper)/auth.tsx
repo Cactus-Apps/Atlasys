@@ -21,12 +21,12 @@ import {
   EyeIcon,
   EyeOffIcon,
 } from "lucide-react-native";
-import * as Sentry from "@sentry/react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { fonts } from "@/lib/fonts";
-import { useAppTheme } from "@/lib/theme";
+import { fonts } from "@/lib/helper/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
 import { OAuthProviderButtons } from "@/components/auth/OAuthProviderButtons";
+import { logError } from "@/lib/logs/errorLog";
 
 export default function AuthScreen() {
   const { t } = useTranslation();
@@ -96,7 +96,7 @@ export default function AuthScreen() {
       if (err) setError(err);
       else router.replace("/");
     } catch (err) {
-      Sentry.captureException(err);
+      logError(err, "auth");
       setError(t("Auth_error_unexpected"));
     } finally {
       setLoading(false);
@@ -126,7 +126,7 @@ export default function AuthScreen() {
       if (err) setError(err);
       else router.replace("/");
     } catch (err) {
-      Sentry.captureException(err);
+      logError(err, "auth");
       setError(t("Auth_error_unexpected"));
     } finally {
       setOauthLoading(false);

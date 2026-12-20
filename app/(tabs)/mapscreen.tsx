@@ -9,7 +9,6 @@ import {
   GeoJSONSource,
 } from "react-native-maplibre-gl-js";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Sentry from "@sentry/react-native";
 import Svg, {
   Circle,
   Polygon,
@@ -74,12 +73,12 @@ import {
   View,
   AppState,
 } from "react-native";
-import { useAppTheme } from "@/lib/theme";
+import { useAppTheme } from "@/lib/helper/theme";
 import { useTranslation } from "react-i18next";
 import { Image as ExpoImage } from "expo-image";
 import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
 import { reverseGeocodeAddress } from "@/lib/geocoding/geocoding";
-import { safeFetchJson } from "@/lib/fetchJson";
+import { safeFetchJson } from "@/lib/helper/fetchJson";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import {
   GestureHandlerRootView,
@@ -91,12 +90,12 @@ import MapStyleSheet, {
   buildSatellite3DStyle,
   MapTheme,
 } from "@/components/sheets_modal/MapStyleSheet";
-import TrafficLayer from "@/components/map/TrafficLayer";
-import TransitRouteLayer from "@/components/map/TransitRouteLayer";
-import { useTrafficConfig } from "@/lib/traffic/useTrafficConfig";
-import { TRAFFIC_LEGAL_URL } from "@/lib/traffic/config";
-import { TRANSIT_ATTRIBUTION_URL } from "@/lib/transit/config";
-import type { TransitItinerary } from "@/lib/transit/types";
+import TrafficLayer from "@/components/layers/TrafficLayer";
+import TransitRouteLayer from "@/components/layers/TransitRouteLayer";
+import { useTrafficConfig } from "@/lib/geocoding/traffic/useTrafficConfig";
+import { TRAFFIC_LEGAL_URL } from "@/lib/geocoding/traffic/config";
+import { TRANSIT_ATTRIBUTION_URL } from "@/lib/geocoding/transit/config";
+import type { TransitItinerary } from "@/lib/geocoding/transit/types";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import RouteSheet, {
@@ -112,8 +111,8 @@ import NavigationSideBar from "@/components/overlays/NavigationSideBar";
 import PoiSheet from "@/components/sheets_modal/PoiSheet";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { fonts } from "@/lib/fonts";
-import { FILTER_CATEGORIES, FILTER_DEFS } from "@/lib/config/filters";
+import { fonts } from "@/lib/helper/fonts";
+import { FILTER_CATEGORIES, FILTER_DEFS } from "@/lib/geocoding/filters";
 import CityMapsButton from "@/components/city/CityMapsIcon";
 import { useWeatherForecast } from "@/lib/hooks/useWeatherForecast";
 import {
@@ -505,7 +504,7 @@ export default function MapScreen() {
       profile: profile,
       isHome: !!routeEnd.isHome || isHomeDestination,
     });
-    router.push("/navigation");
+    router.push("./Navigation");
   }, [route, routeStart, routeEnd, profile, router, customPlaces]);
 
   const handleStartNavigation = useCallback(() => {
@@ -619,13 +618,25 @@ export default function MapScreen() {
 
   // Location/GPS Stuff
 
+  const watcherRunRef = useRef(0);
+  const invalidateWatcher = useCallback(() => {
+    watcherRunRef.current += 1;
+  }, []);
+
   const startLocationWatcher = useCallback(async () => {
-    if (subRef.current) return;
-    let cancelled = false;
+    const run = ++watcherRunRef.current;
+    const isCurrent = () => watcherRunRef.current === run;
+
+    // Always create a fresh watcher. A stale subscription from a previous
+    // mount/foreground can otherwise block a new location request entirely.
+    subRef.current?.remove();
+    subRef.current = null;
 
     try {
       const { status, canAskAgain } =
         await Location.requestForegroundPermissionsAsync();
+
+      if (!isCurrent()) return;
 
       if (status !== "granted") {
         if (!canAskAgain) {
@@ -640,7 +651,7 @@ export default function MapScreen() {
 
       try {
         const lastKnown = await Location.getLastKnownPositionAsync();
-        if (lastKnown && !cancelled && !hasCenteredOnce.current) {
+        if (lastKnown && isCurrent() && !hasCenteredOnce.current) {
           const { latitude, longitude } = lastKnown.coords;
           setMarkerPos([longitude, latitude]);
           setLocationReady(true);
@@ -655,9 +666,7 @@ export default function MapScreen() {
             ensureGlobe();
           }
         }
-      } catch (e) {
-        Sentry.captureException(e);
-      }
+      } catch (e) {}
 
       const s = await Location.watchPositionAsync(
         {
@@ -668,7 +677,7 @@ export default function MapScreen() {
           distanceInterval: lowPowerEnabled ? 10 : 1,
         },
         (loc) => {
-          if (cancelled) return;
+          if (!isCurrent()) return;
           lastLocRef.current = loc;
           const { latitude, longitude } = loc.coords;
           setMarkerPos([longitude, latitude]);
@@ -690,11 +699,13 @@ export default function MapScreen() {
         },
       );
 
-      if (!cancelled) {
-        subRef.current = s;
+      if (!isCurrent()) {
+        s.remove();
+        return;
       }
+      subRef.current = s;
     } catch (e) {
-      Sentry.captureException(e);
+      if (!isCurrent()) return;
       setLocationReady(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -705,10 +716,11 @@ export default function MapScreen() {
     startLocationWatcher();
 
     return () => {
+      invalidateWatcher();
       subRef.current?.remove();
       subRef.current = null;
     };
-  }, [startLocationWatcher]);
+  }, [startLocationWatcher, invalidateWatcher]);
 
   // Restart GPS watcher when app returns from background
   useEffect(() => {
@@ -795,9 +807,7 @@ export default function MapScreen() {
           map.easeTo({ pitch: 0, duration: 0 });
           setPitch(false);
         }
-      } catch (error) {
-        Sentry.captureException(error);
-      }
+      } catch (error) {}
     };
 
     applyLowPowerStyle();
@@ -838,9 +848,7 @@ export default function MapScreen() {
         message: `Loook at thaaat 🤩: ${city.name}\n${url}`,
         url: url,
       });
-    } catch (error) {
-      Sentry.captureException(error);
-    }
+    } catch (error) {}
   };
 
   const openCityMap = () => {
@@ -1015,9 +1023,7 @@ export default function MapScreen() {
                 [];
             }
           }
-        } catch (error) {
-          Sentry.captureException(error);
-        }
+        } catch (error) {}
 
         if (!imageTitles.length) {
           const imagesPropRes = await fetch(
@@ -1185,7 +1191,6 @@ export default function MapScreen() {
           images: imageUrls,
         });
       } catch (error) {
-        if (!isAbortError(error)) Sentry.captureException(error);
         if (isCurrent() && !articlePublished) setError(t("Article_not_found"));
       } finally {
         if (isCurrent()) setLoading(false);
@@ -1290,7 +1295,6 @@ export default function MapScreen() {
         }));
         setResults(arr);
       } catch (error) {
-        Sentry.captureException(error);
         setResults([]);
       } finally {
         setLoadingSearch(false);
@@ -1494,9 +1498,7 @@ export default function MapScreen() {
           },
         );
       }
-    } catch (e) {
-      Sentry.captureException(e);
-    }
+    } catch (e) {}
   };
 
   // Open PoiSheet after render when a POI is selected
@@ -1714,9 +1716,7 @@ export default function MapScreen() {
       if (Math.abs(b - lastBearingRef.current) < 0.5) return;
       lastBearingRef.current = b;
       setBearing(b);
-    } catch (error) {
-      Sentry.captureException(error);
-    }
+    } catch (error) {}
   };
 
   const mapHandlersRef = useRef({
@@ -1984,9 +1984,7 @@ export default function MapScreen() {
                       label =
                         data.display_name?.split(",").slice(0, 2).join(", ") ??
                         label;
-                    } catch (error) {
-                      Sentry.captureException(error);
-                    }
+                    } catch (error) {}
 
                     const point: RoutePoint = { label, coordinate: [lng, lat] };
                     if (routePickMode === "start") setRouteStart(point);

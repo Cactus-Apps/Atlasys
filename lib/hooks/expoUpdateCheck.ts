@@ -1,6 +1,6 @@
 import * as Updates from "expo-updates";
-import * as Sentry from "@sentry/react-native";
 import { EventEmitter } from "eventemitter3";
+import { logError } from "../logs/errorLog";
 
 export type UpdateStatus =
   | "idle"
@@ -48,10 +48,10 @@ class UpdateManager extends EventEmitter {
       } else {
         this.setState({ status: "idle" });
       }
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : "Unknown error";
       this.setState({ status: "idle", error: errorMsg });
-      Sentry.captureException(error);
+      logError(err, "ota-update-check");
     }
   }
 
@@ -73,11 +73,10 @@ class UpdateManager extends EventEmitter {
         this.progressInterval = null;
       }
       this.setState({ status: "ready", progress: 100 });
-    } catch (error) {
-      const errorMsg =
-        error instanceof Error ? error.message : "Download failed";
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : "Download failed";
       this.setState({ status: "idle", error: errorMsg });
-      Sentry.captureException(error);
+      logError(err, "ota-update-check");
     }
   }
 
@@ -85,8 +84,8 @@ class UpdateManager extends EventEmitter {
     try {
       this.setState({ status: "idle" });
       await Updates.reloadAsync();
-    } catch (error) {
-      Sentry.captureException(error);
+    } catch (err) {
+      logError(err, "ota-update-check");
     }
   }
 

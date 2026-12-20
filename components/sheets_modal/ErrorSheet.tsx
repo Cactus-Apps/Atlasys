@@ -10,11 +10,11 @@ import {
 import * as Clipboard from "expo-clipboard";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { X, AlertCircle, Copy, Github, Check } from "lucide-react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import * as Application from "expo-application";
 import { useTranslation } from "react-i18next";
-import * as Sentry from "@sentry/react-native";
+import { logError } from "@/lib/logs/errorLog";
 
 interface Props {
   open: boolean;
@@ -85,9 +85,7 @@ export default function ErrorSheet({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      Sentry.captureException(err);
-
-      console.warn("Failed to copy to clipboard:", err);
+      logError(err, "handleCopy?");
     }
   };
 
@@ -313,7 +311,11 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderWidth: 0.5,
       borderColor: borderColor,
     },
-    btnSecondaryText: { fontSize: 14, fontFamily: fonts.medium, color: textColor },
+    btnSecondaryText: {
+      fontSize: 14,
+      fontFamily: fonts.medium,
+      color: textColor,
+    },
     btnPrimary: {
       flex: 1,
       flexDirection: "row",

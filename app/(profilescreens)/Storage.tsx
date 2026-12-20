@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, FlatList, TouchableOpacity, Modal } from "react-native";
-import { useAppTheme } from "@/lib/theme";
-import * as Sentry from "@sentry/react-native";
+import { useAppTheme } from "@/lib/helper/theme";
 import {
   Trash2,
   Map,
@@ -13,10 +12,12 @@ import {
   MapPin,
   Building2,
   CheckCircle2,
+  FileText,
+  ChevronRight,
 } from "lucide-react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import { getTotalDiskCapacityAsync } from "expo-file-system/legacy";
-import { fonts } from "@/lib/fonts";
+import { fonts } from "@/lib/helper/fonts";
 import { listMBTiles, deleteMBTiles, MBTilesInfo } from "@/lib/storage/mbtiles";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -27,6 +28,7 @@ import {
   BackupFormatError,
   BackupTooLargeError,
 } from "@/lib/storage/markerBackupFile";
+import { logError, readErrorLog } from "@/lib/logs/errorLog";
 
 function StorageRing({
   usedBytes,
@@ -358,6 +360,7 @@ export default function Storage() {
     message: string;
   } | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [logPreview, setLogPreview] = useState<string[]>([]);
 
   const customCount = useAuthStore((s) => s.customPlaces.length);
 
@@ -375,8 +378,7 @@ export default function Storage() {
         message: t("Backup_exported", { count: places.length }),
       });
     } catch (err) {
-      Sentry.captureException(err);
-      setAlertBox({ message: t("Backup_error") });
+      (logError(err, "storage"), setAlertBox({ message: t("Backup_error") }));
     } finally {
       setBackupBusy(false);
     }
@@ -407,15 +409,15 @@ export default function Storage() {
           t("Backup_imported", { added, updated }) + skipSuffix + capSuffix,
       });
     } catch (err) {
-      Sentry.captureException(err);
-      setAlertBox({
-        message:
-          err instanceof BackupFormatError
-            ? t("Backup_wrong_format")
-            : err instanceof BackupTooLargeError
-              ? t("Backup_too_large")
-              : t("Backup_error"),
-      });
+      (logError(err, "storage"),
+        setAlertBox({
+          message:
+            err instanceof BackupFormatError
+              ? t("Backup_wrong_format")
+              : err instanceof BackupTooLargeError
+                ? t("Backup_too_large")
+                : t("Backup_error"),
+        }));
     } finally {
       setBackupBusy(false);
     }
@@ -432,7 +434,7 @@ export default function Storage() {
       const total = await getTotalDiskCapacityAsync();
       if (total) setTotalBytes(total);
     } catch (err: any) {
-      Sentry.captureException(err);
+      logError(err, "storage");
     }
   };
 
@@ -443,8 +445,30 @@ export default function Storage() {
       const dir =
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         require("expo-file-system/legacy").documentDirectory + "mbtiles/";
-      readDirectoryAsync(dir).catch((err) => Sentry.captureException(err));
+      readDirectoryAsync(dir).catch((err) => logError(err, "storage"));
     });
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadLogPreview = async () => {
+      try {
+        const content = await readErrorLog();
+        if (!mounted) return;
+        const lines = content
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+        setLogPreview(lines);
+      } catch {
+        if (mounted) setLogPreview([]);
+      }
+    };
+    void loadLogPreview();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const totalUsedBytes = maps.reduce((sum, m) => sum + m.size, 0);
@@ -750,6 +774,86 @@ export default function Storage() {
                 ))}
               </View>
             </View>
+            <TouchableOpacity
+              onPress={() => router.push("/ErrorLog")}
+              activeOpacity={0.7}
+              style={{
+                backgroundColor: cardBg,
+                borderRadius: defaultRadius,
+                padding: 20,
+                marginBottom: 20,
+                borderWidth: 1,
+                borderColor: border,
+                shadowColor: "#000",
+                shadowOpacity: theme.isModern ? (dark ? 0 : 0.06) : 0,
+                shadowRadius: theme.isModern ? 12 : 0,
+                elevation: theme.isModern ? 4 : 0,
+              }}
+            >
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+              >
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: itemRadius,
+                    backgroundColor: theme.iconBg,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <FileText size={22} color="#F59E0B" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontFamily: fonts.bold,
+                      color: theme.textColor,
+                    }}
+                  >
+                    {t("ErrorLog_title")}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: theme.subTextColor,
+                      marginTop: 2,
+                    }}
+                  >
+                    {t("ErrorLog_sub")}
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={theme.subTextColor} />
+              </View>
+              <View
+                style={{
+                  marginTop: 14,
+                  paddingTop: 12,
+                  borderTopWidth: 1,
+                  borderTopColor: border,
+                  gap: 4,
+                }}
+              >
+                {(logPreview.length > 0
+                  ? logPreview
+                  : ["- You didn't get any errors yet", "- Nice :)", "-", "-"]
+                ).map((line, i) => (
+                  <Text
+                    key={i}
+                    numberOfLines={1}
+                    style={{
+                      fontSize: 11,
+                      fontFamily: fonts.medium,
+                      color: theme.subTextColor,
+                    }}
+                  >
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            </TouchableOpacity>
             <BackupCard
               count={customCount}
               busy={backupBusy}
@@ -774,62 +878,85 @@ export default function Storage() {
         renderItem={({ item }) => {
           const isCity = item.kind === "city";
           return (
-          <View
-            style={{
-              backgroundColor: cardBg,
-              borderRadius: innerRadius,
-              padding: 14,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              borderWidth: 1,
-              borderColor: border,
-              shadowColor: "#000",
-              shadowOpacity: theme.isModern ? (dark ? 0 : 0.04) : 0,
-              shadowRadius: theme.isModern ? 8 : 0,
-              elevation: theme.isModern ? 2 : 0,
-            }}
-          >
             <View
               style={{
-                width: 46,
-                height: 46,
-                borderRadius: itemRadius,
-                backgroundColor: iconBg,
-                justifyContent: "center",
+                backgroundColor: cardBg,
+                borderRadius: innerRadius,
+                padding: 14,
+                flexDirection: "row",
                 alignItems: "center",
+                gap: 12,
+                borderWidth: 1,
+                borderColor: border,
+                shadowColor: "#000",
+                shadowOpacity: theme.isModern ? (dark ? 0 : 0.04) : 0,
+                shadowRadius: theme.isModern ? 8 : 0,
+                elevation: theme.isModern ? 2 : 0,
               }}
             >
-              {isCity ? (
-                <Building2 size={22} color="#8B5CF6" />
-              ) : (
-                <Map size={22} color="#3B82F6" />
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 4 }}>
               <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: itemRadius,
+                  backgroundColor: iconBg,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
               >
-                <Text
-                  style={{
-                    flex: 1,
-                    fontSize: 15,
-                    fontFamily: fonts.bold,
-                    color: textPrimary,
-                  }}
-                  numberOfLines={1}
-                >
-                  {item.name}
-                </Text>
-                {isCity && <CheckCircle2 size={15} color="#22C55E" />}
+                {isCity ? (
+                  <Building2 size={22} color="#8B5CF6" />
+                ) : (
+                  <Map size={22} color="#3B82F6" />
+                )}
               </View>
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-              >
-                {isCity && (
+              <View style={{ flex: 1, gap: 4 }}>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Text
+                    style={{
+                      flex: 1,
+                      fontSize: 15,
+                      fontFamily: fonts.bold,
+                      color: textPrimary,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {item.name}
+                  </Text>
+                  {isCity && <CheckCircle2 size={15} color="#22C55E" />}
+                </View>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  {isCity && (
+                    <View
+                      style={{
+                        backgroundColor: dark ? "#241A3A" : "#F5F3FF",
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        borderRadius: 20,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 3,
+                      }}
+                    >
+                      <Building2 size={10} color="#8B5CF6" />
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          color: "#8B5CF6",
+                          fontFamily: fonts.bold,
+                        }}
+                      >
+                        {t("Storage_city_badge")}
+                      </Text>
+                    </View>
+                  )}
                   <View
                     style={{
-                      backgroundColor: dark ? "#241A3A" : "#F5F3FF",
+                      backgroundColor: dark ? "#0F2847" : "#EFF6FF",
                       paddingHorizontal: 8,
                       paddingVertical: 2,
                       borderRadius: 20,
@@ -838,92 +965,69 @@ export default function Storage() {
                       gap: 3,
                     }}
                   >
-                    <Building2 size={10} color="#8B5CF6" />
                     <Text
                       style={{
                         fontSize: 11,
-                        color: "#8B5CF6",
+                        color: "#3B82F6",
                         fontFamily: fonts.bold,
                       }}
                     >
-                      {t("Storage_city_badge")}
+                      z{item.minZoom}–{item.maxZoom}
                     </Text>
                   </View>
-                )}
-                <View
-                  style={{
-                    backgroundColor: dark ? "#0F2847" : "#EFF6FF",
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 20,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 3,
-                  }}
-                >
-                  <Text
+                  <View
                     style={{
-                      fontSize: 11,
-                      color: "#3B82F6",
-                      fontFamily: fonts.bold,
+                      backgroundColor: dark ? "#1A2B1A" : "#F0FDF4",
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 20,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 3,
                     }}
                   >
-                    z{item.minZoom}–{item.maxZoom}
-                  </Text>
+                    <HardDrive size={10} color="#22C55E" />
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        color: "#22C55E",
+                        fontFamily: fonts.bold,
+                      }}
+                    >
+                      {formatSize(item.size)}
+                    </Text>
+                  </View>
                 </View>
-                <View
-                  style={{
-                    backgroundColor: dark ? "#1A2B1A" : "#F0FDF4",
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 20,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 3,
-                  }}
-                >
-                  <HardDrive size={10} color="#22C55E" />
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      color: "#22C55E",
-                      fontFamily: fonts.bold,
-                    }}
-                  >
-                    {formatSize(item.size)}
-                  </Text>
-                </View>
-              </View>
-              <Text style={{ fontSize: 11, color: textSecondary }}>
-                {item.tileCount.toLocaleString()} {t("Storage_tiles")} ·{" "}
-                {formatDate(item.createdAt)}
-              </Text>
-              {isCity && (
                 <Text style={{ fontSize: 11, color: textSecondary }}>
-                  {t("Storage_city_pois", {
-                    n: item.pois?.length ?? 0,
-                  })}{" "}
-                  ·{" "}
-                  {t("Storage_city_transit", {
-                    n: item.transit?.length ?? 0,
-                  })}
+                  {item.tileCount.toLocaleString()} {t("Storage_tiles")} ·{" "}
+                  {formatDate(item.createdAt)}
                 </Text>
-              )}
+                {isCity && (
+                  <Text style={{ fontSize: 11, color: textSecondary }}>
+                    {t("Storage_city_pois", {
+                      n: item.pois?.length ?? 0,
+                    })}{" "}
+                    ·{" "}
+                    {t("Storage_city_transit", {
+                      n: item.transit?.length ?? 0,
+                    })}
+                  </Text>
+                )}
+              </View>
+              <TouchableOpacity
+                onPress={() => handleDelete(item.id, item.name)}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: itemRadius,
+                  backgroundColor: dark ? "rgba(239, 68, 68, 0.1)" : "#FEF2F2",
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Trash2 size={17} color="#EF4444" />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              onPress={() => handleDelete(item.id, item.name)}
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: itemRadius,
-                backgroundColor: dark ? "rgba(239, 68, 68, 0.1)" : "#FEF2F2",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Trash2 size={17} color="#EF4444" />
-            </TouchableOpacity>
-          </View>
           );
         }}
       />

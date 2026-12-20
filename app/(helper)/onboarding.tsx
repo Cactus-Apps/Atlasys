@@ -15,7 +15,7 @@ import {
   CONSENT_VERSION,
   APP_VERSION,
   saveConsentLocally,
-} from "@/lib/consent";
+} from "@/lib/auth/consent";
 import Animated, {
   FadeIn,
   SlideInRight,
@@ -34,10 +34,10 @@ import {
 } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
-import * as Sentry from "@sentry/react-native";
-import { useAppTheme } from "@/lib/theme";
-import { fonts } from "@/lib/fonts";
+import { useAppTheme } from "@/lib/helper/theme";
+import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
+import { logError } from "@/lib/logs/errorLog";
 
 const { width, height } = Dimensions.get("window");
 
@@ -339,9 +339,8 @@ export default function OnboardingScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
       await saveConsentLocally();
-      updateSettings({ ping: pingEnabled });
-    } catch (error) {
-      Sentry.captureException(error);
+    } catch (err) {
+      logError(err, "onboaeding");
     } finally {
       setOnboardingCompleted(true);
       router.replace("/auth");
@@ -349,7 +348,6 @@ export default function OnboardingScreen() {
   }, [
     acceptedTerms,
     acceptedPrivacy,
-    pingEnabled,
     router,
     setOnboardingCompleted,
     updateSettings,

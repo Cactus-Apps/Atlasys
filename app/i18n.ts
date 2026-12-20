@@ -3,8 +3,8 @@ import { initReactI18next } from "react-i18next";
 import de from "../locales/de.json";
 import en from "../locales/en.json";
 import es from "../locales/es.json";
-import * as Sentry from "@sentry/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { logError } from "@/lib/logs/errorLog";
 
 const LANGUAGE_KEY = "userLanguage";
 
@@ -41,7 +41,7 @@ const storeLanguage = async (lng: any) => {
   try {
     await AsyncStorage.setItem(LANGUAGE_KEY, lng);
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "i18n.ts");
   }
 };
 
@@ -53,7 +53,7 @@ const loadLanguage = async () => {
       await i18n.changeLanguage(lng);
     }
   } catch (err) {
-    Sentry.captureException(err);
+    logError(err, "i18n.ts");
   }
 };
 

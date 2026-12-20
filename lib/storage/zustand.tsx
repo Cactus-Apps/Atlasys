@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { AppTheme, TabTheme } from "../theme";
+import { AppTheme, TabTheme } from "../helper/theme";
 
 type AvatarConfig = {
   seed?: string;
@@ -115,7 +115,10 @@ type StoreAuth = {
   // Custom places (long-press pins, e.g. Home/Work)
   customPlaces: CustomPlace[];
   addCustomPlace: (place: Omit<CustomPlace, "id" | "addedAt">) => void;
-  updateCustomPlace: (id: string, updates: Partial<Omit<CustomPlace, "id" | "addedAt">>) => void;
+  updateCustomPlace: (
+    id: string,
+    updates: Partial<Omit<CustomPlace, "id" | "addedAt">>,
+  ) => void;
   removeCustomPlace: (id: string) => void;
   importCustomPlaces: (places: Omit<CustomPlace, "id" | "addedAt">[]) => {
     added: number;
@@ -133,13 +136,8 @@ type StoreAuth = {
   setLastSeenUpdateVersion: (val: string) => void;
   settings: {
     notifications: boolean;
-    analytics: boolean;
-    /** Sentry: false = don't send crash reports (absent → enabled) */
-    crashReports?: boolean;
     /** Expo Updates: background check (absent → enabled) */
     autoUpdateCheck?: boolean;
-    /** Daily analytics ping (absent → disabled) */
-    ping?: boolean;
     /**
      * Automatic low-power map mode. "auto" enables it on slow devices,
      * "on" forces it and "off" disables it completely.
@@ -207,8 +205,6 @@ const initialState = {
   lastSeenUpdateVersion: "",
   settings: {
     notifications: false,
-    analytics: true,
-    crashReports: true,
     autoUpdateCheck: true,
     lowPowerMode: "auto" as const,
     theme: "light" as AppTheme,
@@ -373,16 +369,14 @@ export const useAuthStore = create<StoreAuth>()(
         });
       },
 
-  isOnboardingCompleted: false,
-  setOnboardingCompleted: (val) => set({ isOnboardingCompleted: val }),
-  seenAnalyticsUpdate: false,
-  setSeenAnalyticsUpdate: (val) => set({ seenAnalyticsUpdate: val }),
-  lastSeenUpdateVersion: "",
-  setLastSeenUpdateVersion: (val) => set({ lastSeenUpdateVersion: val }),
+      isOnboardingCompleted: false,
+      setOnboardingCompleted: (val) => set({ isOnboardingCompleted: val }),
+      seenAnalyticsUpdate: false,
+      setSeenAnalyticsUpdate: (val) => set({ seenAnalyticsUpdate: val }),
+      lastSeenUpdateVersion: "",
+      setLastSeenUpdateVersion: (val) => set({ lastSeenUpdateVersion: val }),
       settings: {
         notifications: false,
-        analytics: true,
-        crashReports: true,
         autoUpdateCheck: true,
         lowPowerMode: "auto" as const,
         theme: "light" as AppTheme,
