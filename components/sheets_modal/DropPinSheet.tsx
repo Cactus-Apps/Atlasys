@@ -155,8 +155,8 @@ export default function DropPinSheet({
         if (i === -1) onClose();
       }}
       backgroundStyle={{
-        borderTopLeftRadius: theme.isModern ? 32 : 24,
-        borderTopRightRadius: theme.isModern ? 32 : 24,
+        borderTopLeftRadius: 32,
+        borderTopRightRadius: 32,
         backgroundColor: theme.bg,
       }}
       handleIndicatorStyle={{ backgroundColor: theme.subTextColor, width: 40 }}

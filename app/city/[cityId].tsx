@@ -32,7 +32,6 @@ import {
   Accessibility,
   ChefHat,
   Mail,
-  RailSymbol,
   TramFront,
   TrainFront,
   Ship,
@@ -638,7 +637,7 @@ export default function CityScreen() {
     {
       key: "subway",
       label: t("route_type_subway"),
-      icon: RailSymbol,
+      icon: TrainFront,
       color: "#3B82F6",
     },
     {
@@ -1860,7 +1859,7 @@ export function PoiInfoRow({
 }
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const { isDark, isModern, cardBg, textColor, subTextColor, primary, white } =
+  const { isDark, cardBg, textColor, subTextColor, primary, white } =
     theme;
 
   return StyleSheet.create({
@@ -1872,7 +1871,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: isDark ? "rgba(20,20,30,0.85)" : "rgba(255,255,255,0.9)",
-      borderRadius: isModern ? 20 : 16,
+      borderRadius: 20,
       paddingVertical: 10,
       paddingHorizontal: 12,
       gap: 10,
@@ -1954,7 +1953,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
 
     // POI Card
     poiCard: {
-      borderRadius: isModern ? 16 : 14,
+      borderRadius: 16,
       marginBottom: 10,
       overflow: "hidden",
       height: 160,
@@ -2269,7 +2268,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       alignItems: "center",
       paddingVertical: 10,
       paddingHorizontal: 12,
-      borderRadius: isModern ? 14 : 12,
+      borderRadius: 14,
       marginBottom: 4,
       backgroundColor: cardBg,
     },
@@ -2318,13 +2317,13 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     heroImage: {
       width: "100%",
       height: 160,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       marginBottom: 12,
     },
     galleryImage: {
       width: 100,
       height: 70,
-      borderRadius: isModern ? 12 : 8,
+      borderRadius: 12,
       marginRight: 8,
     },
     articleText: {
@@ -2339,7 +2338,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       gap: 8,
       backgroundColor: primary,
       paddingVertical: 12,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       marginTop: 16,
       marginBottom: 10,
     },

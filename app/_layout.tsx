@@ -4,7 +4,7 @@ import { UpdateProvider } from "@/lib/hooks/update-context";
 import { useAuthStore } from "@/lib/storage/zustand";
 import { runExpoUpdateCheck } from "@/lib/hooks/expoUpdateCheck";
 import { Slot, useRouter, useSegments } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AnimatedSplash from "@/components/overlays/SplashScreen";
 import { AppState, useColorScheme } from "react-native";
 import { setupMapLibreLogger } from "@/lib/logs/mapLogger";
@@ -52,7 +52,11 @@ function AppBootstrap() {
   const router = useRouter();
   const systemScheme = useColorScheme();
   const updateSettings = useAuthStore((s) => s.updateSettings);
-  const currentTheme = useAuthStore((s) => s.settings.theme);
+  const systemThemeInitialized = useAuthStore((s) => s.systemThemeInitialized);
+  const setSystemThemeInitialized = useAuthStore(
+    (s) => s.setSystemThemeInitialized,
+  );
+  const appliedSystemTheme = useRef(false);
   const [routingReady, setRoutingReady] = useState(false);
 
   useEffect(() => {
@@ -90,13 +94,22 @@ function AppBootstrap() {
   }, []);
 
   useEffect(() => {
-    if (!storeReady) return;
-
-    if (currentTheme === "light" && systemScheme) {
-      const autoTheme = systemScheme === "dark" ? "dark" : "light";
-      updateSettings({ theme: autoTheme });
+    if (!storeReady || systemThemeInitialized || appliedSystemTheme.current) {
+      return;
     }
-  }, [storeReady, currentTheme, systemScheme, updateSettings]);
+
+    appliedSystemTheme.current = true;
+    if (systemScheme) {
+      updateSettings({ theme: systemScheme === "dark" ? "dark" : "light" });
+    }
+    setSystemThemeInitialized(true);
+  }, [
+    storeReady,
+    systemThemeInitialized,
+    systemScheme,
+    updateSettings,
+    setSystemThemeInitialized,
+  ]);
 
   useEffect(() => {
     if (!storeReady || isLoadingUser || !i18nGate) return;

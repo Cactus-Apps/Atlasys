@@ -8,7 +8,8 @@ import {
   StyleSheet,
   Linking,
 } from "react-native";
-import { Sparkles, X, Github } from "lucide-react-native";
+import { Sparkles, X } from "lucide-react-native";
+import GithubIcon from "@/components/icons/GithubIcon";
 import { Announcement, markAllSeen } from "@/lib/hooks/announcements";
 import { useAppTheme } from "@/lib/helper/theme";
 import { fonts } from "@/lib/helper/fonts";
@@ -218,7 +219,7 @@ export default function AnnouncementModal({ announcements, onClose }: Props) {
               style={[s.okBtn, { backgroundColor: theme.white }]}
               onPress={handleReleasePage}
             >
-              <Github size={20} color={theme.black} />
+              <GithubIcon size={20} color={theme.black} />
 
               <Text style={[s.okText, { color: theme.black }]}>
                 {t("Announcement_release_page")}

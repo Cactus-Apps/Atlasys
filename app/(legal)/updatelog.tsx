@@ -447,7 +447,7 @@ const UpdateLog = () => {
 };
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const { bg, cardBg, textColor, subTextColor, borderColor, isModern } = theme;
+  const { bg, cardBg, textColor, subTextColor, borderColor } = theme;
 
   return StyleSheet.create({
     container: {
@@ -522,15 +522,15 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     logCard: {
       flex: 1,
       backgroundColor: cardBg,
-      borderRadius: isModern ? 24 : 20,
+      borderRadius: 24,
       padding: 16,
       marginBottom: 24,
       borderWidth: 1,
       borderColor: borderColor,
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.05) : 0.03,
-      shadowRadius: isModern ? 16 : 10,
+      shadowOpacity: (theme.isDark ? 0 : 0.05),
+      shadowRadius: 16,
       elevation: 2,
     },
     logHeader: {
@@ -543,14 +543,12 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       fontSize: 14,
       fontFamily: fonts.bold,
       color: "#2563EB",
-      backgroundColor: theme.isModern
-        ? theme.iconBg
-        : theme.isDark
-          ? "rgba(37, 99, 235, 0.1)"
-          : "#EFF6FF",
+      backgroundColor: theme.isDark
+        ? "rgba(37, 99, 235, 0.1)"
+        : "#EFF6FF",
       paddingHorizontal: 8,
       paddingVertical: 2,
-      borderRadius: isModern ? 8 : 6,
+      borderRadius: 8,
     },
     logText: {
       fontSize: 15,

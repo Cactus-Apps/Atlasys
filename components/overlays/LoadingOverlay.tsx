@@ -60,7 +60,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     loadingLogo: {
       backgroundColor: theme.cardBg,
       padding: 20,
-      borderRadius: theme.isModern ? 40 : 30,
+      borderRadius: 40,
       shadowColor: "#007AFF",
       shadowOffset: { width: 0, height: 10 },
       shadowOpacity: 0.2,

@@ -12,7 +12,7 @@ import {
   MapPin,
   Building2,
   CheckCircle2,
-  FileText,
+  FileExclamationPoint,
   ChevronRight,
 } from "lucide-react-native";
 import Svg, { Circle, G } from "react-native-svg";
@@ -159,21 +159,19 @@ function BackupCard({
   const dark = theme.isDark;
   const cardBg = theme.cardBg;
   const border = theme.borderColor;
-  const itemRadius = theme.isModern ? 14 : 12;
+  const itemRadius = 12;
 
   return (
     <View
       style={{
         backgroundColor: cardBg,
-        borderRadius: theme.isModern ? 24 : 20,
+        borderRadius: 20,
         padding: 20,
         marginBottom: 20,
         borderWidth: 1,
         borderColor: border,
         shadowColor: "#000",
-        shadowOpacity: theme.isModern ? (dark ? 0 : 0.06) : 0,
-        shadowRadius: theme.isModern ? 12 : 0,
-        elevation: theme.isModern ? 4 : 0,
+        shadowOpacity: dark ? 0 : 0.06,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -500,9 +498,9 @@ export default function Storage() {
   const textPrimary = theme.textColor;
   const textSecondary = theme.subTextColor;
   const iconBg = theme.iconBg;
-  const defaultRadius = theme.isModern ? 24 : 20;
-  const innerRadius = theme.isModern ? 18 : 16;
-  const itemRadius = theme.isModern ? 14 : 12;
+  const defaultRadius = 20;
+  const innerRadius = 16;
+  const itemRadius = 12;
   const danger = theme.danger;
   const overlay = theme.overlay;
 
@@ -708,9 +706,7 @@ export default function Storage() {
                 borderWidth: 1,
                 borderColor: border,
                 shadowColor: "#000",
-                shadowOpacity: theme.isModern ? (dark ? 0 : 0.06) : 0,
-                shadowRadius: theme.isModern ? 12 : 0,
-                elevation: theme.isModern ? 4 : 0,
+                shadowOpacity: dark ? 0 : 0.06,
               }}
             >
               <Text
@@ -785,9 +781,7 @@ export default function Storage() {
                 borderWidth: 1,
                 borderColor: border,
                 shadowColor: "#000",
-                shadowOpacity: theme.isModern ? (dark ? 0 : 0.06) : 0,
-                shadowRadius: theme.isModern ? 12 : 0,
-                elevation: theme.isModern ? 4 : 0,
+                shadowOpacity: dark ? 0 : 0.06,
               }}
             >
               <View
@@ -803,7 +797,7 @@ export default function Storage() {
                     alignItems: "center",
                   }}
                 >
-                  <FileText size={22} color="#F59E0B" />
+                  <FileExclamationPoint size={22} color="#F59E0B" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text
@@ -889,9 +883,7 @@ export default function Storage() {
                 borderWidth: 1,
                 borderColor: border,
                 shadowColor: "#000",
-                shadowOpacity: theme.isModern ? (dark ? 0 : 0.04) : 0,
-                shadowRadius: theme.isModern ? 8 : 0,
-                elevation: theme.isModern ? 2 : 0,
+                shadowOpacity: dark ? 0 : 0.04,
               }}
             >
               <View

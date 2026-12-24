@@ -85,8 +85,8 @@ export default function CityDownloadSheet({
       enablePanDownToClose
       onClose={onClose}
       backgroundStyle={{
-        borderTopLeftRadius: theme.isModern ? 32 : 24,
-        borderTopRightRadius: theme.isModern ? 32 : 24,
+        borderTopLeftRadius: 32,
+        borderTopRightRadius: 32,
         backgroundColor: theme.bg,
       }}
       handleIndicatorStyle={{ backgroundColor: theme.subTextColor, width: 40 }}
@@ -200,7 +200,6 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     iconBg,
     warning,
     danger,
@@ -231,7 +230,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     section: { marginBottom: 16 },
     includesBox: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       padding: 14,
       marginBottom: 16,
       borderWidth: 1,
@@ -245,7 +244,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     },
     estimateBox: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 18 : 12,
+      borderRadius: 18,
       padding: 14,
       marginBottom: 20,
       borderColor,
@@ -284,7 +283,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     doneBox: {
       padding: 20,
       backgroundColor: successLight,
-      borderRadius: isModern ? 18 : 14,
+      borderRadius: 18,
       marginBottom: 20,
       alignItems: "center",
       gap: 8,

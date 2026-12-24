@@ -23,7 +23,6 @@ import {
   UtensilsCrossed,
   Church,
   Bus,
-  RailSymbol,
   TramFront,
   TrainFront,
 } from "lucide-react-native";
@@ -90,17 +89,17 @@ const DISCOVER_CARDS: DiscoverCardData[][] = [
 
 const TRANSIT_CARDS: TransitCardData[][] = [
   [
-    { ref: "U1", name: "U-Bahn Linie U1", color: "#3B82F6", icon: <RailSymbol size={14} color="#fff" /> },
+    { ref: "U1", name: "U-Bahn Linie U1", color: "#3B82F6", icon: <TrainFront size={14} color="#fff" /> },
     { ref: "100", name: "Bus Linie 100", color: "#EF4444", icon: <Bus size={14} color="#fff" /> },
     { ref: "M10", name: "Tram M10", color: "#10B981", icon: <TramFront size={14} color="#fff" /> },
   ],
   [
-    { ref: "U2", name: "U-Bahn Linie U2", color: "#3B82F6", icon: <RailSymbol size={14} color="#fff" /> },
+    { ref: "U2", name: "U-Bahn Linie U2", color: "#3B82F6", icon: <TrainFront size={14} color="#fff" /> },
     { ref: "200", name: "Bus Linie 200", color: "#EF4444", icon: <Bus size={14} color="#fff" /> },
     { ref: "S41", name: "S-Bahn Ring", color: "#F59E0B", icon: <TrainFront size={14} color="#fff" /> },
   ],
   [
-    { ref: "U8", name: "U-Bahn Linie U8", color: "#3B82F6", icon: <RailSymbol size={14} color="#fff" /> },
+    { ref: "U8", name: "U-Bahn Linie U8", color: "#3B82F6", icon: <TrainFront size={14} color="#fff" /> },
     { ref: "M13", name: "Tram M13", color: "#10B981", icon: <TramFront size={14} color="#fff" /> },
     { ref: "300", name: "Bus Linie 300", color: "#EF4444", icon: <Bus size={14} color="#fff" /> },
   ],

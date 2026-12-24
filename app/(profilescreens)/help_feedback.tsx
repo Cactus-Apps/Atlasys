@@ -13,13 +13,13 @@ import { useAppTheme } from "@/lib/helper/theme";
 import { fonts } from "@/lib/helper/fonts";
 import {
   ChevronRight,
-  Github,
   Mail,
   MessageSquare,
   LifeBuoy,
   ChevronLeft,
   TriangleAlertIcon,
 } from "lucide-react-native";
+import GithubIcon from "@/components/icons/GithubIcon";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { logError } from "@/lib/logs/errorLog";
@@ -81,7 +81,7 @@ const HelpFeedback = () => {
                   { backgroundColor: theme.cardBgSecondary },
                 ]}
               >
-                <Github size={22} color={theme.subTextColor} />
+                <GithubIcon size={22} color={theme.subTextColor} />
               </View>
               <View style={styles.menuTextContainer}>
                 <Text style={styles.menuLabel}>
@@ -182,15 +182,8 @@ const HelpFeedback = () => {
 };
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const {
-    bg,
-    cardBg,
-    textColor,
-    subTextColor,
-    borderColor,
-    isModern,
-    primaryLight,
-  } = theme;
+  const { bg, cardBg, textColor, subTextColor, borderColor, primaryLight } =
+    theme;
 
   return StyleSheet.create({
     container: {
@@ -227,8 +220,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     iconCircle: {
       width: 96,
       height: 96,
-      borderRadius: isModern ? 32 : 48,
-      backgroundColor: isModern ? theme.iconBg : primaryLight,
+      borderRadius: 48,
+      backgroundColor: primaryLight,
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 20,
@@ -261,7 +254,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     },
     card: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 32 : 24,
+      borderRadius: 24,
       padding: 8,
       borderWidth: 1,
       borderColor: borderColor,
@@ -275,7 +268,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     menuIcon: {
       width: 44,
       height: 44,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
     },

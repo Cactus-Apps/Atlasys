@@ -7,9 +7,10 @@ import {
   Platform,
   Linking,
 } from "react-native";
+import GithubIcon from "@/components/icons/GithubIcon";
 import * as Clipboard from "expo-clipboard";
 import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { X, AlertCircle, Copy, Github, Check } from "lucide-react-native";
+import { X, AlertCircle, Copy, Check } from "lucide-react-native";
 import { useAppTheme } from "@/lib/helper/theme";
 import { fonts } from "@/lib/helper/fonts";
 import * as Application from "expo-application";
@@ -107,8 +108,8 @@ export default function ErrorSheet({
       enablePanDownToClose
       onClose={onClose}
       backgroundStyle={{
-        borderTopLeftRadius: theme.isModern ? 32 : 24,
-        borderTopRightRadius: theme.isModern ? 32 : 24,
+        borderTopLeftRadius: 32,
+        borderTopRightRadius: 32,
         backgroundColor: theme.bg,
       }}
       handleIndicatorStyle={{ backgroundColor: theme.subTextColor, width: 40 }}
@@ -193,7 +194,7 @@ export default function ErrorSheet({
           </TouchableOpacity>
 
           <TouchableOpacity style={s.btnPrimary} onPress={handleGithubIssue}>
-            <Github size={16} color={theme.white} />
+            <GithubIcon size={16} color={theme.white} />
             <Text style={s.btnPrimaryText}>{t("Error_github_issue")}</Text>
           </TouchableOpacity>
         </View>
@@ -208,7 +209,6 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     iconBg,
     danger,
     dangerLight,
@@ -245,7 +245,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     },
     errorBox: {
       backgroundColor: dangerLight,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       padding: 14,
       marginBottom: 14,
       borderWidth: 0.5,
@@ -254,7 +254,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     errorText: { fontSize: 13, color: danger, lineHeight: 20 },
     detailsBox: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       padding: 14,
       marginBottom: 14,
       borderWidth: 0.5,
@@ -284,7 +284,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       paddingVertical: 8,
       paddingHorizontal: 12,
       backgroundColor: cardBg,
-      borderRadius: isModern ? 12 : 10,
+      borderRadius: 12,
       marginBottom: 6,
       borderWidth: 0.5,
       borderColor: borderColor,
@@ -306,7 +306,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       justifyContent: "center",
       gap: 8,
       paddingVertical: 13,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       backgroundColor: cardBg,
       borderWidth: 0.5,
       borderColor: borderColor,
@@ -323,7 +323,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       justifyContent: "center",
       gap: 8,
       paddingVertical: 13,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       backgroundColor: danger,
     },
     btnPrimaryText: { fontSize: 14, fontFamily: fonts.medium, color: white },

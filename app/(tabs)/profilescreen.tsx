@@ -265,7 +265,12 @@ export function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.footer}
-          onPress={() => logError("hi test", " ProfileScreen")}
+          onPress={() =>
+            logError(
+              "You didn't found anything bro 🥀",
+              "Clicking on the version number does nothing",
+            )
+          }
         >
           <Text style={styles.footerText}>Version {version} • Atlasys </Text>
         </TouchableOpacity>
@@ -322,15 +327,14 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     primary,
     white,
     chevronColor,
     overlay,
   } = theme;
 
-  const defaultRadius = isModern ? 24 : 20;
-  const innerRadius = isModern ? 16 : 12;
+  const defaultRadius = 20;
+  const innerRadius = 12;
 
   return StyleSheet.create({
     container: {
@@ -409,15 +413,13 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderColor: borderColor,
       overflow: "hidden",
       shadowColor: theme.black,
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.06) : 0,
-      shadowRadius: isModern ? 12 : 0,
-      elevation: isModern ? 4 : 0,
+      shadowOpacity: theme.isDark ? 0 : 0.06,
     },
     menuItem: {
       flexDirection: "row",
       alignItems: "center",
       padding: 16,
-      paddingVertical: isModern ? 20 : 16,
+      paddingVertical: 16,
     },
     iconContainer: {
       width: 44,

@@ -43,7 +43,7 @@ export function ZoomStepper({
         backgroundColor: theme.cardBg,
         borderColor: theme.borderColor,
         borderWidth: 1,
-        borderRadius: theme.isModern ? 16 : 12,
+        borderRadius: 16,
         padding: 14,
         marginBottom: 10,
       }}
@@ -257,8 +257,8 @@ export default function DownloadSheet({
       snapPoints={["45%", "70%"]}
       enablePanDownToClose={false}
       backgroundStyle={{
-        borderTopLeftRadius: theme.isModern ? 32 : 24,
-        borderTopRightRadius: theme.isModern ? 32 : 24,
+        borderTopLeftRadius: 32,
+        borderTopRightRadius: 32,
         backgroundColor: theme.bg,
       }}
       handleIndicatorStyle={{ backgroundColor: theme.subTextColor, width: 40 }}
@@ -366,7 +366,6 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     iconBg,
     warning,
     danger,
@@ -392,7 +391,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     value: { fontFamily: fonts.bold, color: textColor },
     estimateBox: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 18 : 12,
+      borderRadius: 18,
       padding: 14,
       marginBottom: 20,
       borderColor: borderColor,
@@ -429,7 +428,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     doneBox: {
       padding: 16,
       backgroundColor: successLight,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 16,
       marginBottom: 20,
       alignItems: "center",
     },

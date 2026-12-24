@@ -91,7 +91,7 @@ export default function Terms_of_Use() {
 }
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const { bg, cardBg, textColor, subTextColor, borderColor, isModern } = theme;
+  const { bg, cardBg, textColor, subTextColor, borderColor } = theme;
 
   return StyleSheet.create({
     root: {
@@ -134,7 +134,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       backgroundColor: "rgba(59,130,246,0.10)",
       borderWidth: 1,
       borderColor: "rgba(59,130,246,0.30)",
-      borderRadius: isModern ? 18 : 12,
+      borderRadius: 18,
       padding: 16,
       marginBottom: 24,
     },

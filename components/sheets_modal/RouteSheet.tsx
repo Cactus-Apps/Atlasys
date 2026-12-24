@@ -663,8 +663,8 @@ export default function RouteSheet({
         snapPoints={["25%", "40%", "48%", "55%", "80%"]}
         onClose={onSheetClose}
         backgroundStyle={{
-          borderTopLeftRadius: theme.isModern ? 32 : 24,
-          borderTopRightRadius: theme.isModern ? 32 : 24,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
           backgroundColor: theme.bg,
         }}
         handleIndicatorStyle={{
@@ -1063,7 +1063,6 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     iconBg,
     primary,
     primaryLight,
@@ -1117,7 +1116,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       gap: 10,
       paddingHorizontal: 14,
       paddingVertical: 10,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 12,
       borderWidth: 1.5,
       backgroundColor: cardBg,
       marginBottom: 14,
@@ -1150,7 +1149,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       alignItems: "center",
       gap: 12,
       backgroundColor: cardBg,
-      borderRadius: isModern ? 18 : 12,
+      borderRadius: 12,
       paddingHorizontal: 14,
       paddingVertical: 10,
       borderWidth: 1.5,
@@ -1183,7 +1182,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     stopField: { marginTop: 4 },
     suggestBox: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 18 : 12,
+      borderRadius: 12,
       marginTop: 4,
       marginBottom: 4,
       borderWidth: 1,
@@ -1210,7 +1209,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       gap: 8,
       padding: 12,
       backgroundColor: primaryLight,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 12,
       marginBottom: 12,
     },
     pickHintText: {
@@ -1225,7 +1224,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       gap: 10,
       padding: 14,
       backgroundColor: cardBg,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 12,
       borderColor: borderColor,
       borderWidth: 1,
     },
@@ -1233,7 +1232,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     resultBox: {
       flexDirection: "row",
       backgroundColor: primaryLight,
-      borderRadius: isModern ? 24 : 16,
+      borderRadius: 16,
       padding: 20,
       alignItems: "center",
     },
@@ -1252,7 +1251,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     errorBox: {
       padding: 14,
       backgroundColor: dangerLight,
-      borderRadius: isModern ? 16 : 12,
+      borderRadius: 12,
     },
     errorText: { color: danger, fontSize: 14 },
     suggestSectionHeader: {

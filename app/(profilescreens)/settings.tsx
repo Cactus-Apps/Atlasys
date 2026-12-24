@@ -104,7 +104,7 @@ export default function Settings() {
       labelKey: "Theme_label_midnight",
       previewBg: "#000000",
       previewCard: "#0A0A0A",
-      previewAccent: "#6C63FF",
+      previewAccent: "#2563EB",
       previewText: "#FFFFFF",
       previewSub: "#333333",
     },
@@ -498,15 +498,13 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     primary,
     overlay,
     white,
   } = theme;
 
-  // Adapt border radii for classic vs modern
-  const defaultRadius = isModern ? 24 : 20;
-  const innerRadius = isModern ? 16 : 10;
+  const defaultRadius = 20;
+  const innerRadius = 10;
 
   return StyleSheet.create({
     container: {
@@ -557,14 +555,11 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderColor: borderColor,
       overflow: "hidden",
       shadowColor: theme.black,
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.06) : 0,
-      shadowRadius: isModern ? 12 : 0,
-      elevation: isModern ? 4 : 0,
+      shadowOpacity: theme.isDark ? 0 : 0.06,
     },
     menuItem: {
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: isModern ? 4 : 0,
     },
     toggleRow: {
       flexDirection: "row",
@@ -575,11 +570,9 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       width: 44,
       height: 44,
       borderRadius: innerRadius,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
-          ? "rgba(255, 255, 255, 0.05)"
-          : cardBgSecondary,
+      backgroundColor: theme.isDark
+        ? "rgba(255, 255, 255, 0.05)"
+        : cardBgSecondary,
       alignItems: "center",
       justifyContent: "center",
     },

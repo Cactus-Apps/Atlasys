@@ -196,13 +196,12 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     dangerDark,
     dangerLight,
   } = theme;
 
-  const defaultRadius = isModern ? 24 : 20;
-  const innerRadius = isModern ? 16 : 10;
+  const defaultRadius = 24
+  const innerRadius = 16
 
   return StyleSheet.create({
     container: {
@@ -268,9 +267,9 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderColor: borderColor,
       overflow: "hidden",
       shadowColor: theme.black,
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.06) : 0,
-      shadowRadius: isModern ? 12 : 0,
-      elevation: isModern ? 4 : 0,
+      shadowOpacity: (theme.isDark ? 0 : 0.06),
+      shadowRadius: 12,
+      elevation: 4,
     },
     row: {
       flexDirection: "row",
@@ -281,9 +280,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       width: 44,
       height: 44,
       borderRadius: innerRadius,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
+      backgroundColor: theme.iconBg
           ? "rgba(255, 255, 255, 0.05)"
           : cardBgSecondary,
       alignItems: "center",
@@ -331,7 +328,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       backgroundColor: dangerLight,
       borderWidth: 1,
       borderColor: dangerDark,
-      borderRadius: isModern ? 18 : 12,
+      borderRadius: 18,
       padding: 16,
       marginBottom: 24,
     },

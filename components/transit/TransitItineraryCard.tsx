@@ -109,7 +109,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) =>
   StyleSheet.create({
     card: {
       borderWidth: 1.5,
-      borderRadius: theme.isModern ? 18 : 14,
+      borderRadius: 18,
       padding: 14,
       marginTop: 10,
     },

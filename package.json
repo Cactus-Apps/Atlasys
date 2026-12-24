@@ -59,7 +59,7 @@
     "expo-web-browser": "~57.0.3",
     "i18next": "^25.6.0",
     "lottie-react-native": "~7.3.8",
-    "lucide-react-native": "^0.546.0",
+    "lucide-react-native": "^1.94.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-i18next": "^16.1.5",

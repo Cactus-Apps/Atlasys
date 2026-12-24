@@ -742,7 +742,6 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     textColor,
     subTextColor,
     borderColor,
-    isModern,
     primary,
     white,
     accentColorbg,
@@ -786,16 +785,16 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     },
     card: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 32 : 24,
+      borderRadius: 32,
       marginBottom: 16,
       overflow: "hidden",
       borderWidth: 1,
       borderColor: borderColor,
       shadowColor: theme.black,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.08) : 0.05,
-      shadowRadius: isModern ? 16 : 12,
-      elevation: isModern ? 4 : 3,
+      shadowOpacity: (theme.isDark ? 0 : 0.08),
+      shadowRadius: 16,
+      elevation: 4,
     },
     cardBackground: {
       width: "100%",
@@ -896,10 +895,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       width: 44,
       height: 44,
       flexDirection: "row",
-      borderRadius: isModern ? 16 : 14,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
+      borderRadius: 16,
+      backgroundColor: theme.iconBg
           ? "rgba(255, 255, 255, 0.05)"
           : cardBgSecondary,
       alignItems: "center",
@@ -910,10 +907,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       height: 44,
       flexDirection: "row",
       gap: 10,
-      borderRadius: isModern ? 16 : 14,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
+      borderRadius: 16,
+      backgroundColor: theme.iconBg
           ? primary
           : primary,
       alignItems: "center",
@@ -927,10 +922,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     emptyIconCircle: {
       width: 100,
       height: 100,
-      borderRadius: isModern ? 32 : 50,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
+      borderRadius: 32,
+      backgroundColor: theme.iconBg
           ? "rgba(255, 255, 255, 0.03)"
           : cardBgSecondary,
       alignItems: "center",
@@ -955,7 +948,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       backgroundColor: primary,
       paddingHorizontal: 24,
       paddingVertical: 14,
-      borderRadius: isModern ? 20 : 16,
+      borderRadius: 20,
     },
     exploreBtnText: {
       color: white,
@@ -975,10 +968,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       flex: 1,
       paddingVertical: 14,
       marginHorizontal: 4,
-      borderRadius: isModern ? 16 : 12,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
+      borderRadius: 16,
+      backgroundColor: theme.iconBg
           ? "rgba(255, 255, 255, 0.05)"
           : cardBgSecondary,
       alignItems: "center",
@@ -1006,10 +997,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     lockIconCircle: {
       width: 120,
       height: 120,
-      borderRadius: isModern ? 40 : 60,
-      backgroundColor: isModern
-        ? theme.iconBg
-        : theme.isDark
+      borderRadius: 40,
+      backgroundColor: theme.iconBg
           ? "rgba(255, 255, 255, 0.03)"
           : cardBgSecondary,
       alignItems: "center",
@@ -1046,7 +1035,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       backgroundColor: primary,
       paddingHorizontal: 32,
       paddingVertical: 16,
-      borderRadius: isModern ? 24 : 18,
+      borderRadius: 24,
       shadowColor: primary,
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.3,
@@ -1063,20 +1052,20 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       alignItems: "center",
       gap: 12,
       backgroundColor: cardBg,
-      borderRadius: isModern ? 20 : 16,
+      borderRadius: 20,
       padding: 14,
       marginBottom: 12,
       borderWidth: 1,
       borderColor: borderColor,
       shadowColor: theme.black,
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.05) : 0.04,
-      shadowRadius: isModern ? 10 : 8,
-      elevation: isModern ? 3 : 2,
+      shadowOpacity: (theme.isDark ? 0 : 0.05),
+      shadowRadius: 10,
+      elevation: 3,
     },
     markerIcon: {
       width: 46,
       height: 46,
-      borderRadius: isModern ? 14 : 12,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,
@@ -1119,23 +1108,23 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     markerActionBtn: {
       width: 38,
       height: 38,
-      borderRadius: isModern ? 12 : 10,
+      borderRadius: 12,
       backgroundColor: theme.iconBg,
       alignItems: "center",
       justifyContent: "center",
     },
     poiCard: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 24 : 18,
+      borderRadius: 24,
       marginBottom: 16,
       overflow: "hidden",
       borderWidth: 1,
       borderColor: borderColor,
       shadowColor: theme.black,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.06) : 0.05,
-      shadowRadius: isModern ? 14 : 10,
-      elevation: isModern ? 3 : 2,
+      shadowOpacity: (theme.isDark ? 0 : 0.06),
+      shadowRadius: 14,
+      elevation: 3,
     },
     poiImageHeader: {
       width: "100%",
@@ -1216,7 +1205,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       height: 40,
       flexDirection: "row",
       gap: 8,
-      borderRadius: isModern ? 14 : 12,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -1228,7 +1217,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     poiActionBtn: {
       width: 40,
       height: 40,
-      borderRadius: isModern ? 12 : 10,
+      borderRadius: 12,
       backgroundColor: theme.iconBg,
       alignItems: "center",
       justifyContent: "center",

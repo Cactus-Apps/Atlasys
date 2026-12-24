@@ -4,17 +4,15 @@ import {
   ChevronRight,
   Copyright,
   List,
-  Github,
   Globe,
   ChevronLeft,
   ScaleIcon,
   ShieldIcon,
-  Instagram,
   Accessibility,
+  MapPlus,
 } from "lucide-react-native";
 import * as React from "react";
 import {
-  Image,
   Linking,
   StyleSheet,
   Text,
@@ -22,6 +20,8 @@ import {
   View,
   ScrollView,
 } from "react-native";
+import { Image as ExpoImage } from "expo-image";
+import GithubIcon from "@/components/icons/GithubIcon";
 import * as Application from "expo-application";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppTheme } from "@/lib/helper/theme";
@@ -54,7 +54,7 @@ export default function Info() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.brandingSection}>
           <View style={styles.logoWrapper}>
-            <Image
+            <ExpoImage
               source={require("@/assets/images/icons/cactus_apps-logo.png")}
               style={styles.logo}
             />
@@ -69,7 +69,7 @@ export default function Info() {
                 Linking.openURL("https://github.com/Cactus-Apps/Atlasys")
               }
             >
-              <Github size={20} color={textColor} />
+              <GithubIcon size={20} color={textColor} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.socialButton}
@@ -83,7 +83,11 @@ export default function Info() {
                 Linking.openURL("https://www.instagram.com/atlasys.app")
               }
             >
-              <Instagram size={20} color={textColor} />
+              <ExpoImage
+                source={require("@/assets/svg/instagram.svg")}
+                style={{ width: 20, height: 20, tintColor: textColor }}
+                contentFit="contain"
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -211,6 +215,24 @@ export default function Info() {
               <Text style={styles.menuLabel}>{t("Info_menu_update_log")}</Text>
               <ChevronRight size={18} color={theme.chevronColor} />
             </TouchableOpacity>
+
+            <View style={styles.separator} />
+
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => router.navigate("/test")}
+            >
+              <View
+                style={[
+                  styles.menuIcon,
+                  { backgroundColor: "rgba(255,255,255,0.05)" },
+                ]}
+              >
+                <MapPlus size={20} color={theme.white} />
+              </View>
+              <Text style={styles.menuLabel}>Beta Map</Text>
+              <ChevronRight size={18} color={theme.chevronColor} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -231,7 +253,6 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     subTextColor,
     borderColor,
     iconBg,
-    isModern,
   } = theme;
 
   return StyleSheet.create({
@@ -271,15 +292,13 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     logoWrapper: {
       width: 100,
       height: 100,
-      borderRadius: isModern ? 28 : 24,
+      borderRadius: 24,
       backgroundColor: bg,
       alignItems: "center",
       justifyContent: "center",
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: isModern ? (theme.isDark ? 0 : 0.1) : 0,
-      shadowRadius: isModern ? 20 : 0,
-      elevation: isModern ? 5 : 0,
+      shadowOpacity: theme.isDark ? 0 : 0.1,
       marginBottom: 20,
     },
     logo: {
@@ -307,8 +326,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     socialButton: {
       width: 44,
       height: 44,
-      borderRadius: isModern ? 16 : 22,
-      backgroundColor: isModern ? iconBg : cardBgSecondary,
+      borderRadius: 22,
+      backgroundColor: cardBgSecondary,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1,
@@ -329,7 +348,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     },
     card: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 32 : 24,
+      borderRadius: 24,
       padding: 20,
       borderWidth: 1,
       borderColor: borderColor,
@@ -348,7 +367,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     menuIcon: {
       width: 40,
       height: 40,
-      borderRadius: isModern ? 14 : 12,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -375,7 +394,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       alignItems: "center",
       justifyContent: "center",
       paddingVertical: 12,
-      borderRadius: isModern ? 20 : 16,
+      borderRadius: 16,
       gap: 8,
     },
     bannerText: {

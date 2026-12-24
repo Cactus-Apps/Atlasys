@@ -282,7 +282,7 @@ export default function TransitDateTimePicker({
 }
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const { cardBgSecondary, textColor, subTextColor, borderColor, isModern } =
+  const { cardBgSecondary, textColor, subTextColor, borderColor } =
     theme;
 
   return StyleSheet.create({
@@ -296,7 +296,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     card: {
       width: "100%",
       maxWidth: 360,
-      borderRadius: isModern ? 24 : 18,
+      borderRadius: 24,
       borderWidth: 1,
       padding: 18,
     },

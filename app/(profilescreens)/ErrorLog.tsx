@@ -142,7 +142,7 @@ export default function ErrorLogScreen() {
             gap: 8,
             backgroundColor: theme.primary,
             paddingVertical: 14,
-            borderRadius: theme.isModern ? 18 : 14,
+            borderRadius: 18,
             marginBottom: 16,
           }}
         >
@@ -165,7 +165,7 @@ export default function ErrorLogScreen() {
             lineHeight: 18,
             color: theme.textColor,
             backgroundColor: theme.cardBg,
-            borderRadius: theme.isModern ? 24 : 20,
+            borderRadius: 24,
             padding: 16,
             borderWidth: 1,
             borderColor: theme.borderColor,

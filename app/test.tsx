@@ -21,6 +21,7 @@ import {
   usePoiIconUris,
 } from "@/lib/geocoding/poiCategories";
 import darkStyle from "@/assets/map/dark-style.json";
+import cityStyle from "@/assets/map/city-style.json";
 import { LocationCoords, useLocation } from "@/lib/geocoding/location";
 import { useAppTheme } from "@/lib/helper/theme";
 import { darken } from "./(tabs)/mapscreen";
@@ -29,10 +30,33 @@ import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
 export default function Test() {
   const mapRef = useRef<MapRef | null>(null);
   const pendingIcons = useRef(new Set<string>());
-  const customStyle = useMemo(
-    () => buildCustomPoiStyle(darkStyle as StyleSpecification, { dark: true }),
-    [],
-  );
+  const customStyle = useMemo(() => {
+    const style = buildCustomPoiStyle(cityStyle as StyleSpecification, {
+      dark: true,
+    });
+    return {
+      ...style,
+      layers: style.layers
+        .filter((layer) => layer.id !== "atlasys-poi-halo")
+        .map((layer) =>
+          layer.type === "symbol" && layer["source-layer"] === "poi"
+            ? {
+                ...layer,
+                layout: {
+                  ...layer.layout,
+                  "icon-allow-overlap": false,
+                  "icon-ignore-placement": false,
+                  "icon-padding": 4,
+                  "text-allow-overlap": false,
+                  "text-optional": true,
+                  "text-padding": 2,
+                  "symbol-sort-key": ["coalesce", ["get", "rank"], 999],
+                },
+              }
+            : layer,
+        ),
+    } as StyleSpecification;
+  }, []);
   const location = useLocation();
   const centeredOnceRef = useRef(false);
   const latestLocationRef = useRef(location);
@@ -169,23 +193,16 @@ export default function Test() {
       if (osm_id === 0) {
         getOsmIdFromNominatim(closest.properties?.name ?? "", lat2, lon).then(
           (result) => {
-            if (result) {
-              setSelectedPoi((prev) =>
-                prev && prev.lat === lat2 && prev.lon === lon
-                  ? {
-                      ...prev,
-                      osm_id: result.osm_id,
-                      osm_type: result.osm_type,
-                    }
-                  : prev,
-              );
-            } else {
-              setSelectedPoi((prev) =>
-                prev && prev.lat === lat2 && prev.lon === lon
-                  ? { ...prev, osm_id: -1 }
-                  : prev,
-              );
-            }
+            if (!result) return;
+            setSelectedPoi((prev) =>
+              prev && prev.lat === lat2 && prev.lon === lon
+                ? {
+                    ...prev,
+                    osm_id: result.osm_id,
+                    osm_type: result.osm_type,
+                  }
+                : prev,
+            );
           },
         );
       }

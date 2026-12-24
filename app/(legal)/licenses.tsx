@@ -423,15 +423,8 @@ export default function Licenses() {
 }
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const {
-    bg,
-    cardBg,
-    cardBgSecondary,
-    textColor,
-    subTextColor,
-    borderColor,
-    isModern,
-  } = theme;
+  const { bg, cardBg, cardBgSecondary, textColor, subTextColor, borderColor } =
+    theme;
 
   return StyleSheet.create({
     container: {
@@ -480,7 +473,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     },
     licenseCard: {
       backgroundColor: cardBg,
-      borderRadius: isModern ? 32 : 24,
+      borderRadius: 24,
       padding: 20,
       marginBottom: 16,
       borderWidth: 1,
@@ -495,7 +488,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
     licenseContentWrapper: {
       backgroundColor: cardBgSecondary,
       padding: 16,
-      borderRadius: isModern ? 24 : 16,
+      borderRadius: 16,
       borderWidth: 1,
       borderColor: borderColor,
     },

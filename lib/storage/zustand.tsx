@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { AppTheme, TabTheme } from "../helper/theme";
+import { AppTheme } from "../helper/theme";
 
 type AvatarConfig = {
   seed?: string;
@@ -127,6 +127,8 @@ type StoreAuth = {
   isCustomPlaceSaved: (lat: number, lon: number) => boolean;
 
   // Onboarding & Settings & Theme
+  systemThemeInitialized: boolean;
+  setSystemThemeInitialized: (val: boolean) => void;
   isOnboardingCompleted: boolean;
   setOnboardingCompleted: (val: boolean) => void;
   seenAnalyticsUpdate: boolean;
@@ -144,8 +146,6 @@ type StoreAuth = {
      */
     lowPowerMode?: "auto" | "on" | "off";
     theme: AppTheme; // ← replaces both old fields
-    /** Fine control; missing in old saves → fallback to `notifications` */
-    tabTheme: TabTheme;
     /** Traffic layer (main map only; navigation forced on by remote flag) */
     traffic?: boolean;
     notificationTopics?: {
@@ -200,6 +200,7 @@ const initialState = {
   savedPois: [],
   customPlaces: [],
   _seededForUserId: null,
+  systemThemeInitialized: false,
   isOnboardingCompleted: false,
   seenAnalyticsUpdate: false,
   lastSeenUpdateVersion: "",
@@ -208,7 +209,6 @@ const initialState = {
     autoUpdateCheck: true,
     lowPowerMode: "auto" as const,
     theme: "light" as AppTheme,
-    tabTheme: "modern" as TabTheme,
     traffic: false,
     notificationTopics: {
       userAccount: false,
@@ -369,6 +369,8 @@ export const useAuthStore = create<StoreAuth>()(
         });
       },
 
+      systemThemeInitialized: false,
+      setSystemThemeInitialized: (val) => set({ systemThemeInitialized: val }),
       isOnboardingCompleted: false,
       setOnboardingCompleted: (val) => set({ isOnboardingCompleted: val }),
       seenAnalyticsUpdate: false,
@@ -380,7 +382,6 @@ export const useAuthStore = create<StoreAuth>()(
         autoUpdateCheck: true,
         lowPowerMode: "auto" as const,
         theme: "light" as AppTheme,
-        tabTheme: "modern" as TabTheme,
         traffic: false,
         notificationTopics: {
           userAccount: false,
@@ -432,6 +433,7 @@ export const useAuthStore = create<StoreAuth>()(
             ? state.isOnboardingCompleted
             : initialState.isOnboardingCompleted,
           settings: state.settings,
+          systemThemeInitialized: state.systemThemeInitialized,
         })),
     }),
     {
@@ -445,6 +447,8 @@ export const useAuthStore = create<StoreAuth>()(
         return {
           ...initialState,
           ...persistedState,
+          systemThemeInitialized:
+            persistedState.systemThemeInitialized ?? true,
           settings: {
             ...initialState.settings,
             ...(persistedState.settings ?? {}),
@@ -452,6 +456,7 @@ export const useAuthStore = create<StoreAuth>()(
         };
       },
       partialize: (state) => ({
+        systemThemeInitialized: state.systemThemeInitialized,
         isOnboardingCompleted: state.isOnboardingCompleted,
         seenAnalyticsUpdate: state.seenAnalyticsUpdate,
         lastSeenUpdateVersion: state.lastSeenUpdateVersion,
