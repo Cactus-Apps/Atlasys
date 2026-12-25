@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Asset } from "expo-asset";
-import { Color, type StyleSpecification } from "maplibre-gl";
+import { type StyleSpecification } from "maplibre-gl";
 
 export type PoiCategory = {
   key: string;
@@ -12,15 +12,17 @@ export type PoiCategory = {
 
 const COLORS = {
   food: "#E67E22", // restaurant, sushi, bakery, cafe, bar, pub, alcohol
-  shop: "#4199D4", // shop, clothing, grocery, music
+  shop: "#4199D4", // shop, grocery
   health: "#D62828", // health
   transport: "#2563EB", // bus, rail, aerialway, entrance, harbor
   car: "#57534E", // car, taxi, fuel, parking
   nature: "#2E7D32", // park, campsite, golf, sport, stadium, mountain, zoo
   water: "#0097A7", // water, swimming
-  tourism: "#C2185B", // attraction, monument, art, museum, castle, lighthouse, lodging
-  service: "#546E7A", // office-Gruppen, government, school, post, atm
-  neutral: "#8B8178", // info, viewpoint, cemetery, industry, other
+  tourism: "#C2185B", // attraction, monument, art, museum, castle, lighthouse, music, lodging
+  service: "#546E7A", //  government, finance, legal, organization, construction, media, logistics, office
+  neutral: "#8B8178", // info, viewpoint, cemetery, industry, atm, post
+  clothing: "#8E44AD", // clothing
+  school: "#2A6F97", // school
 };
 
 export const POI_CATEGORIES: PoiCategory[] = [
@@ -128,7 +130,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
   {
     key: "clothing_store",
     label: "Clothing",
-    color: "#8E44AD",
+    color: COLORS.clothing,
     icon: require("@/assets/map/icons/poi-clothing_store.png"),
     classes: [
       "clothing_store",
@@ -304,7 +306,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
   {
     key: "school",
     label: "School",
-    color: "#2A6F97",
+    color: COLORS.school,
     icon: require("@/assets/map/icons/poi-school.png"),
     classes: [
       "school",
@@ -321,7 +323,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
   {
     key: "hospital",
     label: "Health",
-    color: "#D62828",
+    color: COLORS.health,
     icon: require("@/assets/map/icons/poi-health.png"),
     classes: [
       "hospital",
@@ -352,7 +354,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
   {
     key: "lodging",
     label: "Lodging",
-    color: "#7B2CBF",
+    color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-lodging.png"),
     classes: [
       "lodging",
@@ -433,7 +435,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
   {
     key: "entrance",
     label: "Entrance",
-    color: COLORS.neutral,
+    color: COLORS.transport,
     icon: require("@/assets/map/icons/poi-entrance.png"),
     classes: ["entrance", "subway_entrance", "train_station_entrance"],
   },
@@ -583,7 +585,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
   {
     key: "zoo",
     label: "Zoo",
-    color: COLORS.tourism,
+    color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-zoo.png"),
     classes: [
       "zoo",
