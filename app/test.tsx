@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import {
   Map,
   MapProvider,
@@ -17,52 +18,65 @@ import type { StyleSpecification } from "maplibre-gl";
 import {
   POI_CATEGORIES,
   POI_ICON_IDS,
+  POI_SYMBOL_LAYER_ID,
   buildCustomPoiStyle,
+  buildPoiChipItems,
+  usePoiChipFilter,
   usePoiIconUris,
 } from "@/lib/geocoding/poiCategories";
-import darkStyle from "@/assets/map/dark-style.json";
 import cityStyle from "@/assets/map/city-style.json";
 import { LocationCoords, useLocation } from "@/lib/geocoding/location";
 import { useAppTheme } from "@/lib/helper/theme";
-import { darken } from "./(tabs)/mapscreen";
+import { safeFetchJson } from "@/lib/helper/fetchJson";
 import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
+import { useAuthStore } from "@/lib/storage/zustand";
+import { useLowPowerMode } from "@/lib/performance/lowPowerMode";
+import {
+  CHIP_ICONS,
+  ChipFilters,
+  getStyles,
+  markerKey,
+  SearchBar,
+  SearchHistory,
+  SearchResults,
+  type CityResult,
+} from "@/components/mapComponents/searchBar";
+
+const darken = (hex: string, amount: number) => {
+  const c = hex.replace("#", "");
+  const r = Math.max(0, parseInt(c.substring(0, 2), 16) * (1 - amount));
+  const g = Math.max(0, parseInt(c.substring(2, 4), 16) * (1 - amount));
+  const b = Math.max(0, parseInt(c.substring(4, 6), 16) * (1 - amount));
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+};
 
 export default function Test() {
   const mapRef = useRef<MapRef | null>(null);
   const pendingIcons = useRef(new Set<string>());
-  const customStyle = useMemo(() => {
-    const style = buildCustomPoiStyle(cityStyle as StyleSpecification, {
-      dark: true,
-    });
-    return {
-      ...style,
-      layers: style.layers
-        .filter((layer) => layer.id !== "atlasys-poi-halo")
-        .map((layer) =>
-          layer.type === "symbol" && layer["source-layer"] === "poi"
-            ? {
-                ...layer,
-                layout: {
-                  ...layer.layout,
-                  "icon-allow-overlap": false,
-                  "icon-ignore-placement": false,
-                  "icon-padding": 4,
-                  "text-allow-overlap": false,
-                  "text-optional": true,
-                  "text-padding": 2,
-                  "symbol-sort-key": ["coalesce", ["get", "rank"], 999],
-                },
-              }
-            : layer,
-        ),
-    } as StyleSpecification;
-  }, []);
+  const customStyle = useMemo(
+    () =>
+      buildCustomPoiStyle(cityStyle as StyleSpecification, {
+        dark: true,
+      }),
+    [],
+  );
   const location = useLocation();
   const centeredOnceRef = useRef(false);
   const latestLocationRef = useRef(location);
   const markerRef = useRef<MarkerRef | null>(null);
   const iconUris = usePoiIconUris();
   const theme = useAppTheme();
+  const { t, i18n } = useTranslation();
+  const searchStyles = useMemo(() => getStyles(theme), [theme]);
+  const { enabled: lowPowerEnabled } = useLowPowerMode();
+  const customPlaces = useAuthStore((s) => s.customPlaces);
+  const searchHistory = useAuthStore((s) => s.searchHistory);
+  const addToSearchHistory = useAuthStore((s) => s.addToSearchHistory);
+  const [query, setQuery] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [loadingSearch, setLoadingSearch] = useState(false);
+  const [results, setResults] = useState<CityResult[]>([]);
+  const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<{
     name: string;
     type: string;
@@ -146,24 +160,15 @@ export default function Test() {
 
       const poiFeatures = allFeatures.filter(
         (f: any) =>
-          f.layer?.id?.startsWith("atlasys-poi-") ||
-          f.layer?.id?.startsWith("poi_") ||
+          f.layer?.id === POI_SYMBOL_LAYER_ID ||
           f.layer?.["source-layer"] === "poi",
       );
       if (!poiFeatures.length) return;
 
-      const activeSubclasses = null;
-
-      const filtered = activeSubclasses
-        ? poiFeatures.filter(() => activeSubclasses)
-        : poiFeatures;
-
-      if (!filtered.length) return;
-
       let closest = null;
       let minDist = Infinity;
 
-      for (const f of filtered) {
+      for (const f of poiFeatures) {
         if (f.geometry.type !== "Point") continue;
         const [fLon, fLat] = f.geometry.coordinates;
         const dist = Math.hypot(fLon - lng, fLat - lat);
@@ -176,7 +181,7 @@ export default function Test() {
       if (!closest || minDist > 0.001) return;
 
       const [lon, lat2] = (closest.geometry as any).coordinates;
-      const osm_id = Number(closest.properties?.osm_id) || 0;
+      const osm_id = Number(closest.id ?? closest.properties?.osm_id) || 0;
 
       const data = {
         name: closest.properties?.name ?? "Unknown_poi",
@@ -212,6 +217,97 @@ export default function Test() {
   useEffect(() => {
     console.log(selectedPoi);
   }, [selectedPoi]);
+
+  const chipFilters = useMemo(() => buildPoiChipItems(t, CHIP_ICONS), [t]);
+
+  usePoiChipFilter(mapRef, activeFilter);
+
+  const filteredMarkers = useMemo(() => {
+    if (!query || query.length < 2) return [];
+    const needle = query.toLowerCase();
+    return customPlaces.filter((m) => {
+      const cat = markerKey(m) ?? "";
+      return [m.name, m.customCategory, m.address, cat]
+        .filter(Boolean)
+        .some((v) => (v as string).toLowerCase().includes(needle));
+    });
+  }, [query, customPlaces]);
+
+  const searchCities = useCallback(
+    async (q: string) => {
+      setLoadingSearch(true);
+      try {
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+          q,
+        )}&count=8&language=${(i18n.language || "en").split("-")[0]}&format=json`;
+        const resp = await fetch(url);
+        if (!resp.ok) {
+          setResults([]);
+          return;
+        }
+        const json = (await safeFetchJson<{ results?: any[] }>(resp)) || {};
+        setResults(
+          (json.results || []).map((it: any) => ({
+            id: it.id ?? `${it.latitude}-${it.longitude}`,
+            city: it.name,
+            name: it.name,
+            country: it.country,
+            region: it.admin1,
+            latitude: it.latitude,
+            longitude: it.longitude,
+            population: it.population,
+          })),
+        );
+      } catch {
+        setResults([]);
+      } finally {
+        setLoadingSearch(false);
+      }
+    },
+    [i18n.language],
+  );
+
+  useEffect(() => {
+    if (!query || query.length < 2) {
+      const timer = setTimeout(() => setResults([]));
+      return () => clearTimeout(timer);
+    }
+    const timer = setTimeout(() => void searchCities(query), 350);
+    return () => clearTimeout(timer);
+  }, [query, searchCities]);
+
+  const onBlur = () => {
+    Keyboard.dismiss();
+    setIsSearching(false);
+  };
+
+  const clearInput = () => {
+    setQuery("");
+    setResults([]);
+  };
+
+  const handleSelectMarkerSearch = (place: (typeof customPlaces)[number]) => {
+    setResults([]);
+    setQuery("");
+    Keyboard.dismiss();
+    mapRef.current?.flyTo({
+      center: [place.longitude, place.latitude],
+      zoom: 14,
+      duration: 800,
+    });
+  };
+
+  const handleSelectCity = (city: CityResult) => {
+    addToSearchHistory(city.name ?? city.city);
+    setResults([]);
+    setQuery("");
+    Keyboard.dismiss();
+    mapRef.current?.flyTo({
+      center: [city.longitude, city.latitude],
+      zoom: 9,
+      duration: 1200,
+    });
+  };
 
   const mapListeners = useMemo(
     () => ({
@@ -292,6 +388,37 @@ export default function Test() {
           }}
         />
       </MapProvider>
+      <View style={searchStyles.searchWrapper}>
+        <SearchBar
+          query={query}
+          onQueryChange={setQuery}
+          onBlur={onBlur}
+          onFocus={() => setIsSearching(true)}
+          loadingSearch={loadingSearch}
+          onClear={clearInput}
+        />
+        <ChipFilters
+          chipFilters={chipFilters}
+          activeFilter={activeFilter}
+          onSelectFilter={setActiveFilter}
+        />
+        {query.length === 0 && searchHistory.length > 0 && isSearching && (
+          <SearchHistory
+            onSelectHistory={setQuery}
+            lowPowerEnabled={lowPowerEnabled}
+          />
+        )}
+        {(results.length > 0 || filteredMarkers.length > 0) &&
+          query.length > 0 && (
+            <SearchResults
+              results={results}
+              filteredMarkers={filteredMarkers}
+              onSelectMarker={handleSelectMarkerSearch}
+              onSelectCity={handleSelectCity}
+              onClearResults={() => setResults([])}
+            />
+          )}
+      </View>
     </View>
   );
 }

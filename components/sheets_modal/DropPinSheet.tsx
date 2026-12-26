@@ -14,28 +14,26 @@ import { useAppTheme } from "@/lib/helper/theme";
 import { fonts } from "@/lib/helper/fonts";
 import { useTranslation } from "react-i18next";
 import { reverseGeocode } from "@/lib/geocoding/geocoding";
-import {
-  PLACE_CATEGORIES,
-  PLACE_SUB_CATEGORIES,
-} from "@/lib/geocoding/places_categories";
+import { ALL_CATEGORIES } from "@/lib/geocoding/places_categories";
 
-const ALL_CATEGORIES = [...PLACE_CATEGORIES, ...PLACE_SUB_CATEGORIES] as const;
+export const placeCategoryMeta = (key?: string | null) =>
+  ALL_CATEGORIES.find((c) => c.key === key);
 
-const ICON_PICKER = ALL_CATEGORIES.filter((c) => c.key !== "other");
-
-export const placeCategoryColor = (key?: string) =>
-  ALL_CATEGORIES.find((c) => c.key === key)?.color ?? "#64748B";
+export const placeCategoryColor = (key?: string | null) =>
+  placeCategoryMeta(key)?.color ?? "#64748B";
 
 export const placeCategoryLabel = (
-  key: string | null,
+  key: string | null | undefined,
   t: (key: string) => string,
 ) => {
-  const cat = ALL_CATEGORIES.find((c) => c.key === key);
+  const cat = placeCategoryMeta(key);
   return cat ? t(cat.labelKey) : t("Place_cat_other");
 };
 
-export const placeCategoryMeta = (key?: string) =>
-  ALL_CATEGORIES.find((c) => c.key === key);
+export const placeCategorySvgIcon = (key?: string | null) =>
+  placeCategoryMeta(key)?.svgIcon ?? placeCategoryMeta("other")?.svgIcon;
+
+export const ICON_PICKER = ALL_CATEGORIES.filter((c) => c.key !== "other");
 
 export type PinData = {
   id?: string;
@@ -91,8 +89,12 @@ export default function DropPinSheet({
     if (mode === "view") {
       setName(pin.name ?? "");
       setCategory(pin.category || null);
-      setCustomCategory(pin.category === "custom" ? pin.customCategory ?? "" : "");
-      setCategoryIcon(pin.category === "custom" ? pin.categoryIcon ?? null : null);
+      setCustomCategory(
+        pin.category === "custom" ? (pin.customCategory ?? "") : "",
+      );
+      setCategoryIcon(
+        pin.category === "custom" ? (pin.categoryIcon ?? null) : null,
+      );
     } else {
       setName("");
       setCategory(null);
@@ -137,7 +139,11 @@ export default function DropPinSheet({
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onSave({ name: finalName, category: category ?? "", address: address ?? undefined });
+    onSave({
+      name: finalName,
+      category: category ?? "",
+      address: address ?? undefined,
+    });
   };
 
   const selectedCat = ALL_CATEGORIES.find((c) => c.key === category);
@@ -204,9 +210,7 @@ export default function DropPinSheet({
                     {(() => {
                       const Icon = selectedIcon?.icon ?? selectedCat?.icon;
                       const badgeColor =
-                        selectedIcon?.color ??
-                        selectedCat?.color ??
-                        "#64748B";
+                        selectedIcon?.color ?? selectedCat?.color ?? "#64748B";
                       return (
                         <>
                           {Icon && <Icon size={14} color={badgeColor} />}
@@ -247,7 +251,7 @@ export default function DropPinSheet({
                   {t("Place_label_category")}
                 </Text>
                 <View style={s.chips}>
-                  {PLACE_CATEGORIES.map((cat) => {
+                  {ALL_CATEGORIES.map((cat: any) => {
                     const isOther = cat.key === "other";
                     const active = isOther ? subOpen : cat.key === category;
                     return (
@@ -261,7 +265,9 @@ export default function DropPinSheet({
                             if (next) {
                               setCategory("custom");
                             } else {
-                              setCategory(category === "custom" ? null : category);
+                              setCategory(
+                                category === "custom" ? null : category,
+                              );
                             }
                           } else {
                             setCategory(cat.key);
@@ -344,7 +350,9 @@ export default function DropPinSheet({
                                 backgroundColor: active
                                   ? ic.color + "22"
                                   : theme.cardBgSecondary,
-                                borderColor: active ? ic.color : theme.borderColor,
+                                borderColor: active
+                                  ? ic.color
+                                  : theme.borderColor,
                               },
                             ]}
                           >

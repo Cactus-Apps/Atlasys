@@ -123,9 +123,9 @@ import WeeklyForecast from "@/components/overlays/WeeklyForecast";
 import DropPinSheet, {
   placeCategoryColor,
   placeCategoryMeta,
+  placeCategorySvgIcon,
 } from "@/components/sheets_modal/DropPinSheet";
 import type { CustomPlace } from "@/lib/storage/zustand";
-import { CATEGORY_SVG_ICONS } from "@/lib/geocoding/places_categories";
 import { useSharingStore } from "@/lib/sharing/state";
 import { useShareLock } from "@/lib/sharing/appLock";
 import { sharingManager } from "@/lib/sharing/channel";
@@ -2276,13 +2276,11 @@ export default function MapScreen() {
                         : place.category
                           ? placeCategoryColor(place.category)
                           : theme.danger,
-                      place.category === "custom"
-                        ? place.categoryIcon
-                          ? CATEGORY_SVG_ICONS[place.categoryIcon]
-                          : CATEGORY_SVG_ICONS["bookmark"]
-                        : place.category
-                          ? CATEGORY_SVG_ICONS[place.category]
-                          : CATEGORY_SVG_ICONS["bookmark"],
+                      placeCategorySvgIcon(
+                        place.category === "custom"
+                          ? place.categoryIcon
+                          : place.category,
+                      ),
                       lowPowerEnabled,
                     ),
                   },

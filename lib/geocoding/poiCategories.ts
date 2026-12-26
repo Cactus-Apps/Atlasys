@@ -1,16 +1,36 @@
 import { useEffect, useState } from "react";
 import { Asset } from "expo-asset";
+import { EncodingType, readAsStringAsync } from "expo-file-system/legacy";
 import { type StyleSpecification } from "maplibre-gl";
+import type { ChipFilterItem } from "@/components/mapComponents/searchBar";
 
 export type PoiCategory = {
   key: string;
   label: string;
   color: string;
   icon: number;
+  categoryId: string;
   classes: string[];
+  labelKey: string;
+  quickChip?: boolean;
 };
 
-const COLORS = {
+const CategoryIDs = {
+  food: "food",
+  activities: "activities",
+  nature: "nature",
+  shopping: "shopping",
+  services: "services",
+  health: "health",
+  transit: "transit",
+  tourism: "tourism",
+  transport: "transport",
+  school: "school",
+};
+
+export const COLORS = {
+  home: "#2563EB", // Home and Location
+  work: "#F59E0B", // Work
   food: "#E67E22", // restaurant, sushi, bakery, cafe, bar, pub, alcohol
   shop: "#4199D4", // shop, grocery
   health: "#D62828", // health
@@ -32,51 +52,68 @@ export const POI_CATEGORIES: PoiCategory[] = [
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-restaurant.png"),
     classes: ["restaurant", "fast_food", "food_court", "food"],
+    categoryId: CategoryIDs.food,
+    labelKey: "Filter_restaurants",
+    quickChip: true,
   },
   {
     key: "sushi",
+    labelKey: "Filter_sushi",
     label: "Sushi",
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-sushi.png"),
     classes: ["sushi"],
+    categoryId: CategoryIDs.food,
   },
   {
     key: "bakery",
+    labelKey: "Filter_bakery",
     label: "Bakery",
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-bakery.png"),
     classes: ["bakery"],
+    categoryId: CategoryIDs.food,
   },
   {
     key: "cafe",
+    labelKey: "Filter_cafes",
+    quickChip: true,
     label: "Cafe",
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-cafe.png"),
     classes: ["cafe", "ice_cream"],
+    categoryId: CategoryIDs.food,
   },
   {
     key: "bar",
+    labelKey: "Filter_bars",
     label: "Bar",
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-bar.png"),
     classes: ["bar", "nightclub"],
+    categoryId: CategoryIDs.food,
   },
   {
     key: "beer",
+    labelKey: "Filter_bars",
     label: "Pub",
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-beer.png"),
     classes: ["beer", "biergarten", "pub"],
+    categoryId: CategoryIDs.food,
   },
   {
     key: "alcohol_shop",
+    labelKey: "Filter_bars",
     label: "Alcohol",
     color: COLORS.food,
     icon: require("@/assets/map/icons/poi-beer.png"),
     classes: ["alcohol_shop", "alcohol", "beverages", "wine"],
+    categoryId: CategoryIDs.food,
   },
   {
     key: "shop",
+    labelKey: "Filter_shop",
     label: "Shop",
     color: COLORS.shop,
     icon: require("@/assets/map/icons/poi-shop.png"),
@@ -126,9 +163,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "houseware",
       "trade",
     ],
+    categoryId: CategoryIDs.shopping,
   },
   {
     key: "clothing_store",
+    labelKey: "Filter_clothing",
     label: "Clothing",
     color: COLORS.clothing,
     icon: require("@/assets/map/icons/poi-clothing_store.png"),
@@ -148,9 +187,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "tailor",
       "watches",
     ],
+    categoryId: CategoryIDs.shopping,
   },
   {
     key: "grocery",
+    labelKey: "Filter_groceries",
     label: "Grocery",
     color: COLORS.shop,
     icon: require("@/assets/map/icons/poi-grocery.png"),
@@ -182,9 +223,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "tea",
       "variety_store",
     ],
+    categoryId: CategoryIDs.shopping,
   },
   {
     key: "finance",
+    labelKey: "Filter_finance",
     label: "Finance & Insurance",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-finance.png"),
@@ -196,9 +239,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "insurance",
       "tax_advisor",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "legal",
+    labelKey: "Filter_legal",
     label: "Legal & Security",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-legal.png"),
@@ -210,9 +255,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "security",
       "courthouse",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "organization",
+    labelKey: "Filter_organizations",
     label: "Organizations",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-organization.png"),
@@ -225,9 +272,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "religion",
       "union",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "construction",
+    labelKey: "Filter_construction",
     label: "Construction & Real Estate",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-construction.png"),
@@ -241,9 +290,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "property_management",
       "surveyor",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "media",
+    labelKey: "Filter_media",
     label: "IT & Media",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-media.png"),
@@ -257,16 +308,20 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "telecommunication",
       "web_design",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "logistics",
+    labelKey: "Filter_logistics",
     label: "Logistics",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-logistics.png"),
     classes: ["courier", "logistics", "moving_company"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "office",
+    labelKey: "Filter_office",
     label: "Office",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-generic.png"),
@@ -283,9 +338,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "water_utility",
       "wedding_planner",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "government",
+    labelKey: "Filter_government",
     label: "Government",
     color: COLORS.service,
     icon: require("@/assets/map/icons/poi-government.png"),
@@ -302,9 +359,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "fire_station",
       "embassy",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "school",
+    labelKey: "Filter_schools",
     label: "School",
     color: COLORS.school,
     icon: require("@/assets/map/icons/poi-school.png"),
@@ -319,9 +378,11 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "research",
       "tutoring",
     ],
+    categoryId: CategoryIDs.school,
   },
   {
     key: "hospital",
+    labelKey: "Filter_hospitals",
     label: "Health",
     color: COLORS.health,
     icon: require("@/assets/map/icons/poi-health.png"),
@@ -336,23 +397,30 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "physician",
       "therapist",
     ],
+    categoryId: CategoryIDs.health,
   },
   {
     key: "atm",
+    labelKey: "Filter_atm",
     label: "Bank / ATM",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-atm.png"),
     classes: ["atm", "bank"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "post",
+    labelKey: "Filter_post",
     label: "Post",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-post.png"),
     classes: ["post", "post_box", "post_office", "parcel_locker"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "lodging",
+    labelKey: "Filter_hotels",
+    quickChip: true,
     label: "Lodging",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-lodging.png"),
@@ -367,16 +435,20 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "alpine_hut",
       "dormitory",
     ],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "campsite",
+    labelKey: "Filter_campsites",
     label: "Campsite",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-campsite.png"),
     classes: ["campsite", "camp_site", "caravan_site"],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "car",
+    labelKey: "Filter_automotive",
     label: "Car",
     color: COLORS.car,
     icon: require("@/assets/map/icons/poi-car.png"),
@@ -388,30 +460,38 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "car_wash",
       "car_sharing",
     ],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "taxi",
+    labelKey: "Filter_taxi",
     label: "Taxi",
     color: COLORS.car,
     icon: require("@/assets/map/icons/poi-taxi.png"),
     classes: ["taxi"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "fuel",
+    labelKey: "Filter_fuel",
     label: "Fuel",
     color: COLORS.car,
     icon: require("@/assets/map/icons/poi-fuel.png"),
     classes: ["fuel", "charging_station"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "bus",
+    labelKey: "Filter_bus",
     label: "Bus",
     color: COLORS.transport,
     icon: require("@/assets/map/icons/poi-bus.png"),
     classes: ["bus", "bus_stop", "bus_station"],
+    categoryId: CategoryIDs.transport,
   },
   {
     key: "railway",
+    labelKey: "Filter_train",
     label: "Rail",
     color: COLORS.transport,
     icon: require("@/assets/map/icons/poi-transit.png"),
@@ -424,30 +504,39 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "railway_light",
       "railway_metro",
     ],
+    categoryId: CategoryIDs.transport,
   },
   {
     key: "aerialway",
+    labelKey: "Filter_aerialway",
     label: "Aerialway",
     color: COLORS.transport,
     icon: require("@/assets/map/icons/poi-aerialway.png"),
     classes: ["aerialway", "airport", "airfield", "heliport"],
+    categoryId: CategoryIDs.transport,
   },
   {
     key: "entrance",
+    labelKey: "Filter_entrance",
     label: "Entrance",
     color: COLORS.transport,
     icon: require("@/assets/map/icons/poi-entrance.png"),
     classes: ["entrance", "subway_entrance", "train_station_entrance"],
+    categoryId: CategoryIDs.transport,
   },
   {
     key: "harbor",
+    labelKey: "Filter_harbor",
     label: "Harbor / Ferry",
     color: COLORS.transport,
     icon: require("@/assets/map/icons/poi-harbor.png"),
     classes: ["harbor", "marina", "dock", "ferry", "ferry_terminal"],
+    categoryId: CategoryIDs.transport,
   },
   {
     key: "attraction",
+    labelKey: "Filter_attractions",
+    quickChip: true,
     label: "Attraction",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-attraction.png"),
@@ -458,51 +547,65 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "tower",
       "windmill",
     ],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "viewpoint",
+    labelKey: "Filter_attractions",
     label: "Viewpoint",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-viewpoint.png"),
     classes: ["viewpoint"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "information",
+    labelKey: "Filter_information",
     label: "Info",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-information.png"),
     classes: ["information"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "lighthouse",
+    labelKey: "Filter_attractions",
     label: "Lighthouse",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-lighthouse.png"),
     classes: ["lighthouse"],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "monument",
+    labelKey: "Filter_attractions",
     label: "Monument",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-monument.png"),
     classes: ["monument", "memorial"],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "mountain",
+    labelKey: "Filter_mountains",
     label: "Mountain",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-mountain.png"),
     classes: ["volcano", "mountain"],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "water",
+    labelKey: "Filter_water",
     label: "Water",
     color: COLORS.water,
     icon: require("@/assets/map/icons/poi-water.png"),
     classes: ["water", "wetland", "spring", "waterfall"],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "art_gallery",
+    labelKey: "Filter_art",
     label: "Art / Culture",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-art_gallery.png"),
@@ -514,30 +617,39 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "arts_centre",
       "cinema",
     ],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "museum",
+    labelKey: "Filter_museums",
+    quickChip: true,
     label: "Museum",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-museum.png"),
     classes: ["theatre", "museum"],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "music",
+    labelKey: "Filter_livemusic",
     label: "Music",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-music.png"),
     classes: ["music", "musical_instrument"],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "castle",
+    labelKey: "Filter_attractions",
     label: "Castle",
     color: COLORS.tourism,
     icon: require("@/assets/map/icons/poi-castle.png"),
     classes: ["castle", "ruins"],
+    categoryId: CategoryIDs.tourism,
   },
   {
     key: "sport",
+    labelKey: "Filter_gym",
     label: "Sport",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-sport.png"),
@@ -553,37 +665,47 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "sports_centre",
       "fitness_centre",
     ],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "stadium",
+    labelKey: "Filter_gym",
     label: "Stadium",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-stadium.png"),
     classes: ["stadium"],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "swimming",
+    labelKey: "Filter_swimming",
     label: "Swimming",
     color: COLORS.water,
     icon: require("@/assets/map/icons/poi-swimming.png"),
     classes: ["swimming", "swimming_area", "swimming_pool", "water_park"],
+    categoryId: CategoryIDs.activities,
   },
   {
     key: "golf",
+    labelKey: "Filter_golf",
     label: "Golf",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-golf.png"),
     classes: ["golf", "golf_course", "miniature_golf"],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "park",
+    labelKey: "Filter_parks",
     label: "Park",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-park.png"),
     classes: ["park", "bbq", "garden", "dog_park", "picnic_site", "playground"],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "zoo",
+    labelKey: "Filter_attractions",
     label: "Zoo",
     color: COLORS.nature,
     icon: require("@/assets/map/icons/poi-zoo.png"),
@@ -601,30 +723,38 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "terrarium",
       "aquarium",
     ],
+    categoryId: CategoryIDs.nature,
   },
   {
     key: "cemetery",
+    labelKey: "Filter_cemetery",
     label: "Cemetery",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-cemetery.png"),
     classes: ["cemetery", "grave_yard"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "parking",
+    labelKey: "Filter_parking",
     label: "Parking",
     color: COLORS.car,
     icon: require("@/assets/map/icons/poi-parking.png"),
     classes: ["parking", "parking_garage"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "industry",
+    labelKey: "Filter_industry",
     label: "Industry",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-industry.png"),
     classes: ["industry", "warehouse"],
+    categoryId: CategoryIDs.services,
   },
   {
     key: "generic",
+    labelKey: "Filter_other",
     label: "Other",
     color: COLORS.neutral,
     icon: require("@/assets/map/icons/poi-generic.png"),
@@ -633,7 +763,6 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "toilets",
       "drinking_water",
       "telephone",
-      "hairdresser",
       "commercial",
       "building",
       "dam",
@@ -644,6 +773,7 @@ export const POI_CATEGORIES: PoiCategory[] = [
       "bicycle_parking",
       "fountain",
     ],
+    categoryId: CategoryIDs.services,
   },
 ];
 
@@ -667,104 +797,322 @@ export const POI_LEGEND = POI_CATEGORIES.map((category) => ({
   color: category.color,
 }));
 
-export function buildPoiIconImageExpression(): unknown[] {
+export const POI_QUICK_CHIP_IDS = POI_CATEGORIES.filter(
+  (category) => category.quickChip,
+).map((category) => category.key);
+
+const POI_CATEGORY_BY_KEY: Record<string, PoiCategory> = Object.fromEntries(
+  POI_CATEGORIES.map((category) => [category.key, category]),
+);
+
+export function buildPoiChipItems(
+  translate: (key: string) => string,
+  icons: Record<string, ChipFilterItem["icon"]> = {},
+  ids: readonly string[] = POI_QUICK_CHIP_IDS,
+): ChipFilterItem[] {
+  return ids.flatMap((id) => {
+    const category = POI_CATEGORY_BY_KEY[id];
+    if (!category) return [];
+    return [
+      {
+        id: category.key,
+        label: translate(category.labelKey),
+        color: category.color,
+        icon: icons[category.key] ?? null,
+      },
+    ];
+  });
+}
+
+export type PoiTier = 0 | 1 | 2 | 3;
+
+const DEFAULT_TIERS: Record<string, PoiTier> = {
+  restaurant: 2,
+  sushi: 2,
+  bakery: 2,
+  cafe: 2,
+  bar: 2,
+  beer: 2,
+  alcohol_shop: 2,
+  shop: 2,
+  clothing_store: 2,
+  grocery: 2,
+  finance: 3,
+  legal: 3,
+  organization: 3,
+  construction: 3,
+  media: 3,
+  logistics: 3,
+  office: 3,
+  government: 2,
+  school: 2,
+  hospital: 1,
+  atm: 2,
+  post: 2,
+  lodging: 2,
+  campsite: 1,
+  car: 2,
+  taxi: 2,
+  fuel: 2,
+  bus: 3,
+  railway: 1,
+  aerialway: 1,
+  entrance: 2,
+  harbor: 2,
+  attraction: 1,
+  viewpoint: 2,
+  information: 2,
+  lighthouse: 1,
+  monument: 1,
+  mountain: 1,
+  water: 1,
+  art_gallery: 2,
+  museum: 1,
+  music: 2,
+  castle: 1,
+  sport: 2,
+  stadium: 1,
+  swimming: 2,
+  golf: 2,
+  park: 1,
+  zoo: 1,
+  cemetery: 2,
+  parking: 2,
+  industry: 3,
+  generic: 3,
+};
+
+const SUBCLASS_TIERS: Record<string, PoiTier> = {
+  dentist: 2,
+  doctors: 2,
+  pharmacy: 2,
+  veterinary: 3,
+  community_centre: 3,
+  public_building: 3,
+  tram_stop: 3,
+  subway_entrance: 3,
+  bbq: 3,
+  picnic_site: 3,
+  dog_park: 3,
+  wetland: 3,
+  bus_station: 2,
+  bus_stop: 3,
+  toilets: 3,
+  post_box: 3,
+  waste_basket: 0,
+  telephone: 0,
+  bollard: 0,
+  bench: 0,
+  fire_hydrant: 0,
+  street_lamp: 0,
+  drinking_water: 3,
+  recycling: 3,
+  bicycle_parking: 3,
+  bicycle_rental: 3,
+  shelter: 3,
+  fountain: 3,
+  hairdresser: 3,
+};
+
+function buildCategoryMatchExpression<T>(
+  valueOf: (category: PoiCategory) => T,
+  fallback: T,
+): unknown[] {
+  const pairs = Object.entries(PARENT_BY_CLASS).flatMap(([value, category]) => [
+    value,
+    valueOf(category),
+  ]);
   return [
     "match",
-    ["get", "class"],
-    ...Object.entries(PARENT_BY_CLASS).flatMap(([value, category]) => [
-      value,
-      POI_ICON_IDS[category.key],
-    ]),
-    POI_ICON_IDS.generic,
+    ["get", "subclass"],
+    ...pairs,
+    ["match", ["get", "class"], ...pairs, fallback],
   ];
 }
 
+export function buildPoiIconImageExpression(): unknown[] {
+  return buildCategoryMatchExpression(
+    (category) => POI_ICON_IDS[category.key],
+    POI_ICON_IDS.generic,
+  );
+}
+
 export function buildPoiColorExpression(): unknown[] {
+  return buildCategoryMatchExpression((category) => category.color, "#6C757D");
+}
+
+export function buildPoiTierExpression(): unknown[] {
+  const tiers: Record<string, PoiTier> = Object.fromEntries(
+    Object.entries(PARENT_BY_CLASS).map(([value, category]) => [
+      value,
+      DEFAULT_TIERS[category.key] ?? 3,
+    ]),
+  );
+  Object.assign(tiers, SUBCLASS_TIERS);
+  const pairs = Object.entries(tiers).flat();
   return [
     "match",
-    ["get", "class"],
-    ...Object.entries(PARENT_BY_CLASS).flatMap(([value, category]) => [
-      value,
-      category.color,
-    ]),
-    "#6C757D",
+    ["get", "subclass"],
+    ...pairs,
+    ["match", ["get", "class"], ...pairs, 3],
   ];
 }
 
 const POI_SOURCE_ID = "openmaptiles";
 const POI_SOURCE_LAYER = "poi";
-const POI_SYMBOL_LAYER_ID = "atlasys-poi-symbols";
-const POI_HALO_LAYER_ID = "atlasys-poi-halo";
+export const POI_SYMBOL_LAYER_ID = "atlasys-poi-symbols";
 
-const POI_MIN_ZOOM = 10;
+const TIER_1_ZOOM = 7;
+const TIER_2_ZOOM = 14;
+const TIER_3_ZOOM = 16;
+const POI_FULL_ZOOM = 18;
+const POI_CHIP_MIN_ZOOM = 11;
+const POI_LAYER_MAX_ZOOM = 24;
 
-const POI_RANK_BY_ZOOM = [
-  "interpolate",
-  ["linear"],
+const POI_MIN_ZOOM = TIER_1_ZOOM;
+const POI_TIER_BY_ZOOM = [
+  "step",
   ["zoom"],
-  10,
+  0,
+  TIER_1_ZOOM,
   1,
-  12,
+  TIER_2_ZOOM,
   2,
-  14,
+  TIER_3_ZOOM,
+  3,
+];
+const POI_RANK_BY_ZOOM = [
+  "step",
+  ["zoom"],
   4,
-  16,
+  TIER_2_ZOOM,
   8,
-  18,
-  16,
+  TIER_3_ZOOM,
+  20,
+  POI_FULL_ZOOM,
+  40,
 ];
 
-const POI_FILTER = [
-  "all",
-  ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
-  ["has", "rank"],
-  ["<", ["get", "rank"], POI_RANK_BY_ZOOM],
-];
+function buildPoiNameExpression(): unknown[] {
+  return ["any", ["has", "name:latin"], ["has", "name_en"], ["has", "name"]];
+}
+
+function buildChipMatchExpression(values: string[]): unknown[] {
+  const pairs = [...new Set(values)].flatMap((value) => [value, true]);
+  return [
+    "match",
+    ["get", "subclass"],
+    ...pairs,
+    ["match", ["get", "class"], ...pairs, false],
+  ];
+}
+
+export function buildPoiFilter(activeFilter?: string | null): unknown[] {
+  const tier = buildPoiTierExpression();
+  const base: unknown[] = [
+    "all",
+    ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
+    [">", tier, 0],
+  ];
+  const category = activeFilter ? POI_CATEGORY_BY_KEY[activeFilter] : undefined;
+  if (category) {
+    return [
+      ...base,
+      buildChipMatchExpression([category.key, ...category.classes]),
+      ["any", buildPoiNameExpression(), [">=", ["zoom"], POI_FULL_ZOOM]],
+    ];
+  }
+  return [
+    ...base,
+    [
+      "any",
+      [
+        "all",
+        buildPoiNameExpression(),
+        ["<=", tier, POI_TIER_BY_ZOOM],
+        ["<=", ["coalesce", ["get", "rank"], 999], POI_RANK_BY_ZOOM],
+      ],
+      [">=", ["zoom"], POI_FULL_ZOOM],
+    ],
+  ];
+}
+
+export type PoiFilterMapTarget = {
+  setFilter(layerId: string, filter: unknown): unknown;
+  setLayerZoomRange?(
+    layerId: string,
+    minzoom: number,
+    maxzoom: number,
+  ): unknown;
+};
+
+export function applyPoiChipFilter(
+  map: PoiFilterMapTarget | null | undefined,
+  activeFilter: string | null,
+): void {
+  if (!map) return;
+  const chipActive = Boolean(
+    activeFilter && POI_CATEGORY_BY_KEY[activeFilter],
+  );
+  void Promise.resolve(
+    map.setFilter(POI_SYMBOL_LAYER_ID, buildPoiFilter(activeFilter)),
+  )
+    .then(() =>
+      map.setLayerZoomRange?.(
+        POI_SYMBOL_LAYER_ID,
+        chipActive ? POI_CHIP_MIN_ZOOM : POI_MIN_ZOOM,
+        POI_LAYER_MAX_ZOOM,
+      ),
+    )
+    .catch(() => {});
+}
+
+export function usePoiChipFilter(
+  mapRef: { current: PoiFilterMapTarget | null },
+  activeFilter: string | null,
+): void {
+  useEffect(() => {
+    applyPoiChipFilter(mapRef.current, activeFilter);
+  }, [mapRef, activeFilter]);
+}
+
+function buildPoiSortKey(): unknown[] {
+  return [
+    "+",
+    ["*", buildPoiTierExpression(), 10000],
+    ["coalesce", ["get", "rank"], 9999],
+  ];
+}
 
 const POI_DARK_OUTLINE = "#0B1020";
 
-export type PoiStyleOptions = { dark?: boolean };
+export type PoiStyleOptions = { dark?: boolean; activeFilter?: string | null };
 
 function isDarkStyle(style: StyleSpecification): boolean {
   const id = (style as { id?: string }).id ?? "";
   return `${style.name ?? ""} ${id}`.toLowerCase().includes("dark");
 }
 
-function buildPoiHaloLayer(
-  dark: boolean,
-): StyleSpecification["layers"][number] {
-  const color = buildPoiColorExpression();
-  return {
-    id: POI_HALO_LAYER_ID,
-    type: "circle",
-    source: POI_SOURCE_ID,
-    "source-layer": POI_SOURCE_LAYER,
-    minzoom: POI_MIN_ZOOM,
-    filter: POI_FILTER,
-    paint: {
-      "circle-color": color,
-      "circle-radius": 12,
-      "circle-opacity": dark ? 0.95 : 0.3,
-      "circle-stroke-color": "#666",
-      "circle-stroke-width": 1,
-    },
-  } as unknown as StyleSpecification["layers"][number];
-}
-
 function buildPoiSymbolLayer(
   dark: boolean,
+  activeFilter?: string | null,
 ): StyleSpecification["layers"][number] {
+  const chipActive = Boolean(
+    activeFilter && POI_CATEGORY_BY_KEY[activeFilter],
+  );
   return {
     id: POI_SYMBOL_LAYER_ID,
     type: "symbol",
     source: POI_SOURCE_ID,
     "source-layer": POI_SOURCE_LAYER,
-    minzoom: POI_MIN_ZOOM,
-    filter: POI_FILTER,
+    minzoom: chipActive ? POI_CHIP_MIN_ZOOM : POI_MIN_ZOOM,
+    filter: buildPoiFilter(activeFilter),
     layout: {
       "icon-image": buildPoiIconImageExpression(),
       "icon-size": 1,
-      "icon-allow-overlap": true,
+      "icon-allow-overlap": false,
+      "icon-ignore-placement": false,
+      "icon-padding": 4,
       "text-field": [
         "coalesce",
         ["get", "name:latin"],
@@ -776,7 +1124,10 @@ function buildPoiSymbolLayer(
       "text-max-width": 12,
       "text-anchor": "top",
       "text-offset": [0, 0.8],
+      "text-allow-overlap": false,
       "text-optional": true,
+      "text-padding": 2,
+      "symbol-sort-key": buildPoiSortKey(),
     },
     paint: {
       "text-color": buildPoiColorExpression(),
@@ -799,30 +1150,17 @@ export function buildCustomPoiStyle(
     };
   }
 
-  const layers = style.layers.map((layer) =>
-    layer.type === "symbol" && layer["source-layer"] === POI_SOURCE_LAYER
-      ? {
-          ...layer,
-          layout: {
-            ...layer.layout,
-            "icon-image": buildPoiIconImageExpression(),
-            "icon-size": 1,
-            "icon-allow-overlap": true,
-          },
-        }
-      : layer,
+  const layers = style.layers.filter(
+    (layer) =>
+      !("source-layer" in layer && layer["source-layer"] === POI_SOURCE_LAYER),
   ) as StyleSpecification["layers"];
 
-  const firstPoiIndex = layers.findIndex(
-    (layer) =>
-      layer.type === "symbol" && layer["source-layer"] === POI_SOURCE_LAYER,
+  const index = layers.findIndex((l) => l.id.startsWith("place-"));
+  layers.splice(
+    index >= 0 ? index : layers.length,
+    0,
+    buildPoiSymbolLayer(dark, options?.activeFilter),
   );
-
-  if (firstPoiIndex >= 0) {
-    layers.splice(firstPoiIndex, 0, buildPoiHaloLayer(dark));
-  } else {
-    layers.push(buildPoiHaloLayer(dark), buildPoiSymbolLayer(dark));
-  }
 
   return { ...style, sources, layers };
 }
@@ -838,13 +1176,8 @@ async function assetToDataUri(id: number): Promise<string> {
   const asset = Asset.fromModule(id);
   await asset.downloadAsync();
   const uri = asset.localUri ?? asset.uri;
-  const response = await fetch(uri);
-  const blob = await response.blob();
-  const base64 = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onloadend = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.readAsDataURL(blob);
+  const base64 = await readAsStringAsync(uri, {
+    encoding: EncodingType.Base64,
   });
   return `data:${guessMime(uri)};base64,${base64}`;
 }
@@ -863,7 +1196,9 @@ export function usePoiIconUris(): Record<string, string | null> {
       .then((entries) => {
         if (!cancelled) setUris(Object.fromEntries(entries));
       })
-      .catch(() => {});
+      .catch((cause) => {
+        console.warn("POI icons could not be loaded", cause);
+      });
 
     return () => {
       cancelled = true;
