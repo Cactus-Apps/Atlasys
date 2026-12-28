@@ -71,6 +71,7 @@ export interface SearchBarProps {
   onFocus?: () => void;
   loadingSearch: boolean;
   onClear: () => void;
+  inputRef?: React.Ref<TextInput>;
 }
 
 export interface ChipFiltersProps {
@@ -78,6 +79,7 @@ export interface ChipFiltersProps {
   activeFilter: string | null;
   onSelectFilter: (filterId: string | null) => void;
   onOpenFilterModal?: () => void;
+  leadingItem?: React.ReactNode;
 }
 
 export interface SearchHistoryProps {
@@ -91,6 +93,7 @@ export interface SearchResultsProps {
   onSelectMarker: (place: CustomPlace) => void;
   onSelectCity: (city: CityResult) => void;
   onClearResults: () => void;
+  headerComponent?: React.ReactElement | null;
 }
 
 export const CHIP_ICONS: Record<string, React.ComponentType<any>> = {
@@ -117,6 +120,7 @@ export function SearchBar({
   onFocus,
   loadingSearch,
   onClear,
+  inputRef,
 }: SearchBarProps) {
   const { theme, styles } = useSearchBarStyles();
   const { t } = useTranslation();
@@ -125,6 +129,7 @@ export function SearchBar({
     <View style={styles.searchContainer}>
       <Search size={25} color={theme.subTextColor} />
       <TextInput
+        ref={inputRef}
         placeholder={t("Search")}
         placeholderTextColor={theme.subTextColor}
         cursorColor={theme.accentColor}
@@ -158,6 +163,7 @@ export function ChipFilters({
   chipFilters,
   activeFilter,
   onSelectFilter,
+  leadingItem,
 }: ChipFiltersProps) {
   const { styles } = useSearchBarStyles();
 
@@ -167,6 +173,7 @@ export function ChipFilters({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.filterRow}
     >
+      {leadingItem}
       {chipFilters.map((item) => {
         const isActive = activeFilter === item.id;
         return (
@@ -263,6 +270,7 @@ export function SearchResults({
   onSelectMarker,
   onSelectCity,
   onClearResults,
+  headerComponent,
 }: SearchResultsProps) {
   const { styles } = useSearchBarStyles();
   const { t } = useTranslation();
@@ -270,6 +278,7 @@ export function SearchResults({
   return (
     <View style={styles.suggestionBox}>
       <FlatList
+        ListHeaderComponent={headerComponent}
         data={[
           ...filteredMarkers.map((m) => ({
             type: "marker" as const,

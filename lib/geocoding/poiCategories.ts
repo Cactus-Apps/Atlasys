@@ -3,6 +3,16 @@ import { Asset } from "expo-asset";
 import { EncodingType, readAsStringAsync } from "expo-file-system/legacy";
 import { type StyleSpecification } from "maplibre-gl";
 import type { ChipFilterItem } from "@/components/mapComponents/searchBar";
+import {
+  buildPoiSortKey,
+  buildPoiTierExpression,
+  POI_CHIP_MIN_ZOOM,
+  POI_FULL_ZOOM,
+  POI_LAYER_MAX_ZOOM,
+  POI_MIN_ZOOM,
+  POI_RANK_BY_ZOOM,
+  POI_TIER_BY_ZOOM,
+} from "./poiRanking";
 
 export type PoiCategory = {
   key: string;
@@ -824,96 +834,6 @@ export function buildPoiChipItems(
   });
 }
 
-export type PoiTier = 0 | 1 | 2 | 3;
-
-const DEFAULT_TIERS: Record<string, PoiTier> = {
-  restaurant: 2,
-  sushi: 2,
-  bakery: 2,
-  cafe: 2,
-  bar: 2,
-  beer: 2,
-  alcohol_shop: 2,
-  shop: 2,
-  clothing_store: 2,
-  grocery: 2,
-  finance: 3,
-  legal: 3,
-  organization: 3,
-  construction: 3,
-  media: 3,
-  logistics: 3,
-  office: 3,
-  government: 2,
-  school: 2,
-  hospital: 1,
-  atm: 2,
-  post: 2,
-  lodging: 2,
-  campsite: 1,
-  car: 2,
-  taxi: 2,
-  fuel: 2,
-  bus: 3,
-  railway: 1,
-  aerialway: 1,
-  entrance: 2,
-  harbor: 2,
-  attraction: 1,
-  viewpoint: 2,
-  information: 2,
-  lighthouse: 1,
-  monument: 1,
-  mountain: 1,
-  water: 1,
-  art_gallery: 2,
-  museum: 1,
-  music: 2,
-  castle: 1,
-  sport: 2,
-  stadium: 1,
-  swimming: 2,
-  golf: 2,
-  park: 1,
-  zoo: 1,
-  cemetery: 2,
-  parking: 2,
-  industry: 3,
-  generic: 3,
-};
-
-const SUBCLASS_TIERS: Record<string, PoiTier> = {
-  dentist: 2,
-  doctors: 2,
-  pharmacy: 2,
-  veterinary: 3,
-  community_centre: 3,
-  public_building: 3,
-  tram_stop: 3,
-  subway_entrance: 3,
-  bbq: 3,
-  picnic_site: 3,
-  dog_park: 3,
-  wetland: 3,
-  bus_station: 2,
-  bus_stop: 3,
-  toilets: 3,
-  post_box: 3,
-  waste_basket: 0,
-  telephone: 0,
-  bollard: 0,
-  bench: 0,
-  fire_hydrant: 0,
-  street_lamp: 0,
-  drinking_water: 3,
-  recycling: 3,
-  bicycle_parking: 3,
-  bicycle_rental: 3,
-  shelter: 3,
-  fountain: 3,
-  hairdresser: 3,
-};
-
 function buildCategoryMatchExpression<T>(
   valueOf: (category: PoiCategory) => T,
   fallback: T,
@@ -941,57 +861,9 @@ export function buildPoiColorExpression(): unknown[] {
   return buildCategoryMatchExpression((category) => category.color, "#6C757D");
 }
 
-export function buildPoiTierExpression(): unknown[] {
-  const tiers: Record<string, PoiTier> = Object.fromEntries(
-    Object.entries(PARENT_BY_CLASS).map(([value, category]) => [
-      value,
-      DEFAULT_TIERS[category.key] ?? 3,
-    ]),
-  );
-  Object.assign(tiers, SUBCLASS_TIERS);
-  const pairs = Object.entries(tiers).flat();
-  return [
-    "match",
-    ["get", "subclass"],
-    ...pairs,
-    ["match", ["get", "class"], ...pairs, 3],
-  ];
-}
-
 const POI_SOURCE_ID = "openmaptiles";
 const POI_SOURCE_LAYER = "poi";
 export const POI_SYMBOL_LAYER_ID = "atlasys-poi-symbols";
-
-const TIER_1_ZOOM = 7;
-const TIER_2_ZOOM = 14;
-const TIER_3_ZOOM = 16;
-const POI_FULL_ZOOM = 18;
-const POI_CHIP_MIN_ZOOM = 11;
-const POI_LAYER_MAX_ZOOM = 24;
-
-const POI_MIN_ZOOM = TIER_1_ZOOM;
-const POI_TIER_BY_ZOOM = [
-  "step",
-  ["zoom"],
-  0,
-  TIER_1_ZOOM,
-  1,
-  TIER_2_ZOOM,
-  2,
-  TIER_3_ZOOM,
-  3,
-];
-const POI_RANK_BY_ZOOM = [
-  "step",
-  ["zoom"],
-  4,
-  TIER_2_ZOOM,
-  8,
-  TIER_3_ZOOM,
-  20,
-  POI_FULL_ZOOM,
-  40,
-];
 
 function buildPoiNameExpression(): unknown[] {
   return ["any", ["has", "name:latin"], ["has", "name_en"], ["has", "name"]];
@@ -1007,34 +879,59 @@ function buildChipMatchExpression(values: string[]): unknown[] {
   ];
 }
 
+const POI_CATEGORY_KEY_BY_CHIP_ID: Record<string, string> = {
+  restaurants: "restaurant",
+  cafes: "cafe",
+  hotels: "lodging",
+  attractions: "attraction",
+  museums: "museum",
+};
+
+export function resolvePoiCategory(
+  activeFilter?: string | null,
+): PoiCategory | undefined {
+  if (!activeFilter) return undefined;
+  const direct = POI_CATEGORY_BY_KEY[activeFilter];
+  if (direct) return direct;
+  const mappedKey = POI_CATEGORY_KEY_BY_CHIP_ID[activeFilter];
+  return mappedKey ? POI_CATEGORY_BY_KEY[mappedKey] : undefined;
+}
+
+const poiFilterCache = new Map<string, unknown[]>();
+
 export function buildPoiFilter(activeFilter?: string | null): unknown[] {
-  const tier = buildPoiTierExpression();
+  const category = resolvePoiCategory(activeFilter);
+  const cacheKey = category ? category.key : "__default__";
+  const cached = poiFilterCache.get(cacheKey);
+  if (cached) return cached;
+
+  const tier = buildPoiTierExpression(PARENT_BY_CLASS);
   const base: unknown[] = [
     "all",
     ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
     [">", tier, 0],
   ];
-  const category = activeFilter ? POI_CATEGORY_BY_KEY[activeFilter] : undefined;
-  if (category) {
-    return [
-      ...base,
-      buildChipMatchExpression([category.key, ...category.classes]),
-      ["any", buildPoiNameExpression(), [">=", ["zoom"], POI_FULL_ZOOM]],
-    ];
-  }
-  return [
-    ...base,
-    [
-      "any",
-      [
-        "all",
-        buildPoiNameExpression(),
-        ["<=", tier, POI_TIER_BY_ZOOM],
-        ["<=", ["coalesce", ["get", "rank"], 999], POI_RANK_BY_ZOOM],
-      ],
-      [">=", ["zoom"], POI_FULL_ZOOM],
-    ],
-  ];
+  const filter = category
+    ? [
+        ...base,
+        buildChipMatchExpression([category.key, ...category.classes]),
+        ["any", buildPoiNameExpression(), [">=", ["zoom"], POI_FULL_ZOOM]],
+      ]
+    : [
+        ...base,
+        [
+          "any",
+          [
+            "all",
+            buildPoiNameExpression(),
+            ["<=", tier, POI_TIER_BY_ZOOM],
+            ["<=", ["coalesce", ["get", "rank"], 999], POI_RANK_BY_ZOOM],
+          ],
+          [">=", ["zoom"], POI_FULL_ZOOM],
+        ],
+      ];
+  poiFilterCache.set(cacheKey, filter);
+  return filter;
 }
 
 export type PoiFilterMapTarget = {
@@ -1049,12 +946,10 @@ export type PoiFilterMapTarget = {
 export function applyPoiChipFilter(
   map: PoiFilterMapTarget | null | undefined,
   activeFilter: string | null,
-): void {
-  if (!map) return;
-  const chipActive = Boolean(
-    activeFilter && POI_CATEGORY_BY_KEY[activeFilter],
-  );
-  void Promise.resolve(
+): Promise<void> {
+  if (!map) return Promise.resolve();
+  const chipActive = Boolean(resolvePoiCategory(activeFilter));
+  return Promise.resolve(
     map.setFilter(POI_SYMBOL_LAYER_ID, buildPoiFilter(activeFilter)),
   )
     .then(() =>
@@ -1064,6 +959,7 @@ export function applyPoiChipFilter(
         POI_LAYER_MAX_ZOOM,
       ),
     )
+    .then(() => undefined)
     .catch(() => {});
 }
 
@@ -1074,14 +970,6 @@ export function usePoiChipFilter(
   useEffect(() => {
     applyPoiChipFilter(mapRef.current, activeFilter);
   }, [mapRef, activeFilter]);
-}
-
-function buildPoiSortKey(): unknown[] {
-  return [
-    "+",
-    ["*", buildPoiTierExpression(), 10000],
-    ["coalesce", ["get", "rank"], 9999],
-  ];
 }
 
 const POI_DARK_OUTLINE = "#0B1020";
@@ -1097,9 +985,7 @@ function buildPoiSymbolLayer(
   dark: boolean,
   activeFilter?: string | null,
 ): StyleSpecification["layers"][number] {
-  const chipActive = Boolean(
-    activeFilter && POI_CATEGORY_BY_KEY[activeFilter],
-  );
+  const chipActive = Boolean(resolvePoiCategory(activeFilter));
   return {
     id: POI_SYMBOL_LAYER_ID,
     type: "symbol",
@@ -1127,7 +1013,9 @@ function buildPoiSymbolLayer(
       "text-allow-overlap": false,
       "text-optional": true,
       "text-padding": 2,
-      "symbol-sort-key": buildPoiSortKey(),
+      "symbol-sort-key": buildPoiSortKey(
+        buildPoiTierExpression(PARENT_BY_CLASS),
+      ),
     },
     paint: {
       "text-color": buildPoiColorExpression(),
