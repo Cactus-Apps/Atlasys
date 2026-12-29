@@ -1,17 +1,28 @@
 import React, {
+  memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { Keyboard, StyleSheet, TextInput, View } from "react-native";
+import {
+  BackHandler,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { NavigationIcon, X } from "lucide-react-native";
 import {
   Map,
   MapProvider,
   Marker,
-  MarkerRef,
   type MapRef,
 } from "react-native-maplibre-gl-js";
 import {
@@ -32,12 +43,31 @@ import {
   searchPoiCategories,
   usePoiFilterZoomGuard,
 } from "@/components/mapComponents/poiCategorySearch";
-import { LocationCoords, useLocation } from "@/lib/geocoding/location";
-import { useAppTheme } from "@/lib/helper/theme";
+import {
+  getLocation,
+  LocationCoords,
+  startLocationTracking,
+  useLocation,
+  useLocationStore,
+} from "@/lib/geocoding/location";
+import { reverseGeocode } from "@/lib/geocoding/geocoding";
+import { useAppTheme, type AppThemeReturn } from "@/lib/helper/theme";
+import {
+  useAdaptivePerformanceProbe,
+  useLowPowerMode,
+} from "@/lib/performance/lowPowerMode";
+import { fonts } from "@/lib/helper/fonts";
 import { safeFetchJson } from "@/lib/helper/fetchJson";
+import {
+  applyRoutePick,
+  EMPTY_ROUTE_DRAFT,
+  RouteConfigScreen,
+  type RouteConfig,
+  type RouteDraft,
+  type RoutePickTarget,
+} from "@/components/mapComponents/RouteConfigScreen";
 import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
 import { useAuthStore } from "@/lib/storage/zustand";
-import { useLowPowerMode } from "@/lib/performance/lowPowerMode";
 import {
   CHIP_ICONS,
   ChipFilters,
@@ -69,14 +99,58 @@ const darken = (hex: string, amount: number) => {
   return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 };
 
+const WEB_MESSAGE_OPTIONS = {
+  flushIntervalMs: 80,
+  keepOnlyLastMessagePerType: true,
+} as const;
+
+const UserLocationMarker = memo(function UserLocationMarker({
+  theme,
+}: {
+  theme: AppThemeReturn;
+}) {
+  const location = useLocation();
+  const options = useMemo(
+    () => ({
+      coordinate: location,
+      draggable: false,
+      element: {
+        innerHTML: `
+                      <style>
+                        .pin {
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          width: 40px;
+                          height: 40px;
+                           background: radial-gradient(circle at 50% 50%, ${theme.accentColor}, ${darken(theme.accentColor, 0.4)});
+                           border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%;
+                          box-shadow:
+                            0 4px 8px rgba(0, 0, 0, 0.3),
+                            inset 0 2px 4px rgba(255, 255, 255, 0.6);
+                          position: relative;
+                          cursor: pointer;
+                          transition: transform 0.2s ease;
+                        }
+                      </style>
+                      <div class="pin" title="Location">
+                      </div>
+                    `,
+      },
+    }),
+    [location, theme.accentColor],
+  );
+
+  return <Marker options={options} />;
+});
+
 export default function Test() {
   const mapRef = useRef<MapRef | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const pendingIcons = useRef(new Set<string>());
   const customStyle = useMemo(() => getMapStyle("city"), []);
-  const location = useLocation();
   const centeredOnceRef = useRef(false);
-  const latestLocationRef = useRef(location);
-  const markerRef = useRef<MarkerRef | null>(null);
+  const latestLocationRef = useRef<LocationCoords | undefined>(undefined);
   const inputRef = useRef<TextInput>(null);
   const dismissGuardRef = useRef(false);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,9 +159,20 @@ export default function Test() {
   const { t, i18n } = useTranslation();
   const searchStyles = useMemo(() => getStyles(theme), [theme]);
   const { enabled: lowPowerEnabled } = useLowPowerMode();
+  useAdaptivePerformanceProbe(mapReady);
   const customPlaces = useAuthStore((s) => s.customPlaces);
   const searchHistory = useAuthStore((s) => s.searchHistory);
   const addToSearchHistory = useAuthStore((s) => s.addToSearchHistory);
+  const [routeConfigOpen, setRouteConfigOpen] = useState(false);
+  const [pickTarget, setPickTarget] = useState<RoutePickTarget | null>(null);
+  const [pickBusy, setPickBusy] = useState(false);
+  const [routeDraft, setRouteDraft] = useState<RouteDraft>(EMPTY_ROUTE_DRAFT);
+  const [pendingRoute, setPendingRoute] = useState<RouteConfig | null>(null);
+  const pickTargetRef = useRef<RoutePickTarget | null>(null);
+  const pickCenterRef = useRef<[number, number] | null>(null);
+  const pickRunRef = useRef(0);
+  const insets = useSafeAreaInsets();
+  const screenStyles = useMemo(() => getScreenStyles(theme), [theme]);
   const [query, setQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [loadingSearch, setLoadingSearch] = useState(false);
@@ -155,9 +240,18 @@ export default function Test() {
   }, []);
 
   useEffect(() => {
-    latestLocationRef.current = location;
+    latestLocationRef.current = getLocation();
     centerOnLocationOnce();
-  }, [location, centerOnLocationOnce]);
+    const unsub = useLocationStore.subscribe((state) => {
+      latestLocationRef.current = state.location;
+      centerOnLocationOnce();
+    });
+    const release = startLocationTracking();
+    return () => {
+      unsub();
+      release();
+    };
+  }, [centerOnLocationOnce]);
 
   const ensureGlobe = useCallback(async () => {
     if (!mapRef.current) return;
@@ -196,71 +290,75 @@ export default function Test() {
     setIsSearching(false);
   }, [clearDismissGuard]);
 
-  const onMapClick = useCallback(async (event: any) => {
-    dismissSearchKeyboard();
-    const { lng, lat } = event.lngLat;
-    if (!mapRef.current) return;
+  const onMapClick = useCallback(
+    async (event: any) => {
+      if (pickTargetRef.current) return;
+      dismissSearchKeyboard();
+      const { lng, lat } = event.lngLat;
+      if (!mapRef.current) return;
 
-    try {
-      const allFeatures = await mapRef.current.queryRenderedFeatures(
-        event.point,
-      );
-
-      const poiFeatures = allFeatures.filter(
-        (f: any) =>
-          f.layer?.id === POI_SYMBOL_LAYER_ID ||
-          f.layer?.["source-layer"] === "poi",
-      );
-      if (!poiFeatures.length) return;
-
-      let closest = null;
-      let minDist = Infinity;
-
-      for (const f of poiFeatures) {
-        if (f.geometry.type !== "Point") continue;
-        const [fLon, fLat] = f.geometry.coordinates;
-        const dist = Math.hypot(fLon - lng, fLat - lat);
-        if (dist < minDist) {
-          minDist = dist;
-          closest = f;
-        }
-      }
-
-      if (!closest || minDist > 0.001) return;
-
-      const [lon, lat2] = (closest.geometry as any).coordinates;
-      const osm_id = Number(closest.id ?? closest.properties?.osm_id) || 0;
-
-      const data = {
-        name: closest.properties?.name ?? "Unknown_poi",
-        type: closest.properties?.class ?? "",
-        subclass: closest.properties?.subclass ?? "",
-        osm_id,
-        osm_type: closest.properties?.osm_type || undefined,
-        lat: lat2,
-        lon,
-      };
-
-      setSelectedPoi(data);
-
-      if (osm_id === 0) {
-        getOsmIdFromNominatim(closest.properties?.name ?? "", lat2, lon).then(
-          (result) => {
-            if (!result) return;
-            setSelectedPoi((prev) =>
-              prev && prev.lat === lat2 && prev.lon === lon
-                ? {
-                    ...prev,
-                    osm_id: result.osm_id,
-                    osm_type: result.osm_type,
-                  }
-                : prev,
-            );
-          },
+      try {
+        const allFeatures = await mapRef.current.queryRenderedFeatures(
+          event.point,
         );
-      }
-    } catch {}
-  }, [dismissSearchKeyboard]);
+
+        const poiFeatures = allFeatures.filter(
+          (f: any) =>
+            f.layer?.id === POI_SYMBOL_LAYER_ID ||
+            f.layer?.["source-layer"] === "poi",
+        );
+        if (!poiFeatures.length) return;
+
+        let closest = null;
+        let minDist = Infinity;
+
+        for (const f of poiFeatures) {
+          if (f.geometry.type !== "Point") continue;
+          const [fLon, fLat] = f.geometry.coordinates;
+          const dist = Math.hypot(fLon - lng, fLat - lat);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = f;
+          }
+        }
+
+        if (!closest || minDist > 0.001) return;
+
+        const [lon, lat2] = (closest.geometry as any).coordinates;
+        const osm_id = Number(closest.id ?? closest.properties?.osm_id) || 0;
+
+        const data = {
+          name: closest.properties?.name ?? "Unknown_poi",
+          type: closest.properties?.class ?? "",
+          subclass: closest.properties?.subclass ?? "",
+          osm_id,
+          osm_type: closest.properties?.osm_type || undefined,
+          lat: lat2,
+          lon,
+        };
+
+        setSelectedPoi(data);
+
+        if (osm_id === 0) {
+          getOsmIdFromNominatim(closest.properties?.name ?? "", lat2, lon).then(
+            (result) => {
+              if (!result) return;
+              setSelectedPoi((prev) =>
+                prev && prev.lat === lat2 && prev.lon === lon
+                  ? {
+                      ...prev,
+                      osm_id: result.osm_id,
+                      osm_type: result.osm_type,
+                    }
+                  : prev,
+              );
+            },
+          );
+        }
+      } catch {}
+    },
+    [dismissSearchKeyboard],
+  );
 
   useEffect(() => {
     console.log(selectedPoi);
@@ -268,18 +366,18 @@ export default function Test() {
 
   const chipFilters = useMemo(
     () =>
-      FILTER_DEFS.filter((f) =>
-        QUICK_CHIP_FILTER_IDS.includes(f.id),
-      ).map((f) => {
-        const cat = FILTER_CATEGORIES.find((c) => c.id === f.categoryId);
-        const poiCategory = resolvePoiCategory(f.id);
-        return {
-          id: f.id,
-          label: t(f.labelKey),
-          color: cat?.color ?? poiCategory?.color ?? "#888",
-          icon: poiCategory ? (CHIP_ICONS[poiCategory.key] ?? null) : null,
-        };
-      }),
+      FILTER_DEFS.filter((f) => QUICK_CHIP_FILTER_IDS.includes(f.id)).map(
+        (f) => {
+          const cat = FILTER_CATEGORIES.find((c) => c.id === f.categoryId);
+          const poiCategory = resolvePoiCategory(f.id);
+          return {
+            id: f.id,
+            label: t(f.labelKey),
+            color: cat?.color ?? poiCategory?.color ?? "#888",
+            icon: poiCategory ? (CHIP_ICONS[poiCategory.key] ?? null) : null,
+          };
+        },
+      ),
     [t],
   );
 
@@ -439,12 +537,7 @@ export default function Test() {
         onClear={handleClearFilter}
       />
     );
-  }, [
-    activeFilterCategory,
-    activeFilter,
-    chipFilters,
-    handleClearFilter,
-  ]);
+  }, [activeFilterCategory, activeFilter, chipFilters, handleClearFilter]);
 
   const suggestionHeader = useMemo(() => {
     if (categorySuggestions.length === 0) return null;
@@ -489,6 +582,103 @@ export default function Test() {
     [addToSearchHistory, releaseFilterMinZoom],
   );
 
+  const handleOpenRouteConfig = useCallback(() => {
+    Keyboard.dismiss();
+    pickRunRef.current += 1;
+    pickTargetRef.current = null;
+    setPickBusy(false);
+    setPickTarget(null);
+    setRouteConfigOpen(true);
+  }, []);
+
+  const handleCloseRouteConfig = useCallback(() => {
+    setRouteConfigOpen(false);
+  }, []);
+
+  const handlePickTarget = useCallback((target: RoutePickTarget) => {
+    Keyboard.dismiss();
+    pickRunRef.current += 1;
+    setPickBusy(false);
+    pickTargetRef.current = target;
+    pickCenterRef.current = null;
+    setPickTarget(target);
+    setRouteConfigOpen(false);
+  }, []);
+
+  const handleCalculateRoute = useCallback((config: RouteConfig) => {
+    pickRunRef.current += 1;
+    pickTargetRef.current = null;
+    setPickBusy(false);
+    setPendingRoute(config);
+    setRouteConfigOpen(false);
+  }, []);
+
+  const handleCancelPick = useCallback(() => {
+    pickRunRef.current += 1;
+    pickTargetRef.current = null;
+    setPickBusy(false);
+    setPickTarget(null);
+    setRouteConfigOpen(true);
+  }, []);
+
+  const handleConfirmPick = useCallback(async () => {
+    const target = pickTargetRef.current;
+    if (!target || pickBusy) return;
+    const run = ++pickRunRef.current;
+    pickTargetRef.current = null;
+    setPickBusy(true);
+    try {
+      let center = pickCenterRef.current;
+      if (!center) {
+        const current = await mapRef.current?.getCenter?.();
+        if (
+          current &&
+          Number.isFinite(current.lng) &&
+          Number.isFinite(current.lat)
+        ) {
+          center = [current.lng, current.lat];
+        }
+      }
+      if (!center) {
+        if (run === pickRunRef.current) pickTargetRef.current = target;
+        return;
+      }
+      const [lng, lat] = center;
+      const label = await reverseGeocode(
+        lat,
+        lng,
+        `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+        i18n.language,
+      );
+      if (run !== pickRunRef.current) return;
+      setRouteDraft((prev) =>
+        applyRoutePick(prev, target, { label, coordinate: [lng, lat] }),
+      );
+      setPickTarget(null);
+      setRouteConfigOpen(true);
+    } finally {
+      if (run === pickRunRef.current) setPickBusy(false);
+    }
+  }, [i18n.language, pickBusy]);
+
+  useEffect(() => {
+    if (!routeConfigOpen && !pickTarget) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (pickTarget) {
+        handleCancelPick();
+      } else {
+        setRouteConfigOpen(false);
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [routeConfigOpen, pickTarget, handleCancelPick]);
+
+  const webViewStyle = useMemo<ViewStyle>(
+    () => ({ visibility: routeConfigOpen ? "hidden" : "visible" }),
+    [routeConfigOpen],
+  );
+
   const mapListeners = useMemo(
     () => ({
       mount: {
@@ -502,6 +692,21 @@ export default function Test() {
         objectListener: () => {
           void registerAllIcons();
           centerOnLocationOnce();
+          setMapReady(true);
+        },
+      },
+      moveend: {
+        objectListener: () => {
+          if (!pickTargetRef.current) return;
+          void mapRef.current?.getCenter?.().then((center: any) => {
+            if (
+              center &&
+              Number.isFinite(center.lng) &&
+              Number.isFinite(center.lat)
+            ) {
+              pickCenterRef.current = [center.lng, center.lat];
+            }
+          });
         },
       },
       styleimagemissing: {
@@ -526,7 +731,9 @@ export default function Test() {
     ],
   );
 
-  const [initialCenter] = useState<LocationCoords | undefined>(() => location);
+  const [initialCenter] = useState<LocationCoords | undefined>(() =>
+    getLocation(),
+  );
 
   const mapOptions = useMemo(
     () => ({
@@ -537,83 +744,276 @@ export default function Test() {
     [customStyle, initialCenter],
   );
 
+  const pickTitle = pickTarget
+    ? pickTarget.kind === "start"
+      ? t("Route_pick_start_title")
+      : pickTarget.kind === "end"
+        ? t("Route_pick_end_title")
+        : t("Route_pick_stop_title")
+    : "";
+  const pickColor =
+    pickTarget?.kind === "start"
+      ? screenStyles.startColor.color
+      : pickTarget?.kind === "end"
+        ? screenStyles.endColor.color
+        : screenStyles.stopColor.color;
+
   return (
     <View style={s.container}>
-      <MapProvider>
+      <MapProvider
+        style={s.mapProvider}
+        webViewStyle={webViewStyle}
+        webMessageOptions={WEB_MESSAGE_OPTIONS}
+      >
         <Map ref={mapRef} options={mapOptions} listeners={mapListeners} />
-        <Marker
-          ref={markerRef}
-          options={{
-            coordinate: location,
-            draggable: false,
-            element: {
-              innerHTML: `
-                      <style>
-                        .pin {
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          width: 40px;
-                          height: 40px;
-                           background: radial-gradient(circle at 50% 50%, ${theme.accentColor}, ${darken(theme.accentColor, 0.4)});
-                           border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%;
-                          box-shadow:
-                            0 4px 8px rgba(0, 0, 0, 0.3),
-                            inset 0 2px 4px rgba(255, 255, 255, 0.6);
-                          position: relative;
-                          cursor: pointer;
-                          transition: transform 0.2s ease;
-                        }
-                      </style>
-                      <div class="pin" title="Location">
-                      </div>
-                    `,
-            },
-          }}
-        />
+        <UserLocationMarker theme={theme} />
       </MapProvider>
-      <View style={searchStyles.searchWrapper}>
-        <SearchBar
-          query={query}
-          onQueryChange={handleQueryChange}
-          onBlur={onBlur}
-          onFocus={handleFocus}
-          loadingSearch={loadingSearch}
-          onClear={clearInput}
-          inputRef={inputRef}
-        />
-        <ChipFilters
-          chipFilters={chipFilters}
-          activeFilter={activeFilter}
-          onSelectFilter={handleSelectFilter}
-          leadingItem={leadingChip}
-        />
-        {query.length === 0 && searchHistory.length > 0 && isSearching && (
-          <SearchHistory
-            onSelectHistory={setQuery}
-            lowPowerEnabled={lowPowerEnabled}
-          />
-        )}
-        {isSearching &&
-          query.length > 0 &&
-          (categorySuggestions.length > 0 ||
-            results.length > 0 ||
-            filteredMarkers.length > 0) && (
-            <SearchResults
-              results={results}
-              filteredMarkers={filteredMarkers}
-              onSelectMarker={handleSelectMarkerSearch}
-              onSelectCity={handleSelectCity}
-              onClearResults={() => setResults([])}
-              headerComponent={suggestionHeader}
+
+      {!routeConfigOpen && !pickTarget && (
+        <>
+          <View style={searchStyles.searchWrapper}>
+            <SearchBar
+              query={query}
+              onQueryChange={handleQueryChange}
+              onBlur={onBlur}
+              onFocus={handleFocus}
+              loadingSearch={loadingSearch}
+              onClear={clearInput}
+              inputRef={inputRef}
             />
+            <ChipFilters
+              chipFilters={chipFilters}
+              activeFilter={activeFilter}
+              onSelectFilter={handleSelectFilter}
+              leadingItem={leadingChip}
+            />
+            {query.length === 0 && searchHistory.length > 0 && isSearching && (
+              <SearchHistory
+                onSelectHistory={setQuery}
+                lowPowerEnabled={lowPowerEnabled}
+              />
+            )}
+            {isSearching &&
+              query.length > 0 &&
+              (categorySuggestions.length > 0 ||
+                results.length > 0 ||
+                filteredMarkers.length > 0) && (
+                <SearchResults
+                  results={results}
+                  filteredMarkers={filteredMarkers}
+                  onSelectMarker={handleSelectMarkerSearch}
+                  onSelectCity={handleSelectCity}
+                  onClearResults={() => setResults([])}
+                  headerComponent={suggestionHeader}
+                />
+              )}
+          </View>
+          <MapSettings mapRef={mapRef} activeFilter={activeFilter} />
+
+          {pendingRoute && (
+            <Pressable
+              onPress={handleOpenRouteConfig}
+              accessibilityRole="button"
+              style={[screenStyles.routeChip, { bottom: insets.bottom + 82 }]}
+            >
+              <Text style={screenStyles.routeChipText} numberOfLines={1}>
+                {pendingRoute.start.label} → {pendingRoute.end.label}
+                {pendingRoute.stops.length > 0
+                  ? `  (+${pendingRoute.stops.length})`
+                  : ""}
+              </Text>
+            </Pressable>
           )}
-      </View>
-      <MapSettings mapRef={mapRef} activeFilter={activeFilter} />
+
+          <Pressable
+            onPress={handleOpenRouteConfig}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("Route_plan_title")}
+            style={[screenStyles.routeFab, { bottom: insets.bottom + 16 }]}
+          >
+            <NavigationIcon size={24} color={theme.white} />
+          </Pressable>
+        </>
+      )}
+
+      {pickTarget && (
+        <>
+          <View style={[screenStyles.pickBar, { top: insets.top + 8 }]}>
+            <Pressable
+              onPress={handleCancelPick}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("Nav_back_to_map")}
+              style={screenStyles.pickClose}
+            >
+              <X size={20} color={theme.textColor} />
+            </Pressable>
+            <View style={screenStyles.pickInfo}>
+              <Text style={screenStyles.pickTitle} numberOfLines={1}>
+                {pickTitle}
+              </Text>
+              <Text style={screenStyles.pickHint} numberOfLines={1}>
+                {t("Route_pick_map_hint")}
+              </Text>
+            </View>
+            <Pressable
+              onPress={handleConfirmPick}
+              disabled={pickBusy}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={[screenStyles.pickOk, pickBusy && screenStyles.pickOkBusy]}
+            >
+              <Text style={screenStyles.pickOkText}>
+                {pickBusy ? "…" : "OK"}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View pointerEvents="none" style={screenStyles.pickPin}>
+            <View
+              style={[screenStyles.pickPinDot, { backgroundColor: pickColor }]}
+            >
+              <View style={screenStyles.pickPinCenter} />
+            </View>
+            <View
+              style={[screenStyles.pickPinStem, { backgroundColor: pickColor }]}
+            />
+          </View>
+        </>
+      )}
+
+      {routeConfigOpen && (
+        <RouteConfigScreen
+          initialDraft={routeDraft}
+          onPickTarget={handlePickTarget}
+          onCalculate={handleCalculateRoute}
+          onClose={handleCloseRouteConfig}
+        />
+      )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
+  mapProvider: { flex: 1 },
 });
+
+const getScreenStyles = (theme: AppThemeReturn) =>
+  StyleSheet.create({
+    startColor: { color: "#22C55E" },
+    stopColor: { color: "#F59E0B" },
+    endColor: { color: "#EF4444" },
+    routeFab: {
+      position: "absolute",
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: theme.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: theme.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.2,
+      shadowRadius: 5,
+      elevation: 3,
+      zIndex: 30,
+    },
+    routeChip: {
+      position: "absolute",
+      right: 16,
+      maxWidth: 220,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderRadius: 8,
+      backgroundColor: theme.cardBg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.borderColor,
+      zIndex: 30,
+    },
+    routeChipText: {
+      fontSize: 12,
+      fontFamily: fonts.medium,
+      color: theme.textColor,
+    },
+    pickBar: {
+      position: "absolute",
+      left: 12,
+      right: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: theme.cardBg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.borderColor,
+      zIndex: 50,
+    },
+    pickClose: {
+      width: 30,
+      height: 30,
+      borderRadius: 6,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    pickInfo: {
+      flex: 1,
+    },
+    pickTitle: {
+      fontSize: 15,
+      fontFamily: fonts.semibold,
+      color: theme.textColor,
+    },
+    pickHint: {
+      fontSize: 12,
+      fontFamily: fonts.regular,
+      color: theme.subTextColor,
+      marginTop: 1,
+    },
+    pickOk: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 8,
+      backgroundColor: theme.primary,
+    },
+    pickOkBusy: {
+      opacity: 0.6,
+    },
+    pickOkText: {
+      fontSize: 14,
+      fontFamily: fonts.semibold,
+      color: theme.white,
+    },
+    pickPin: {
+      position: "absolute",
+      top: "50%",
+      left: "50%",
+      marginLeft: -14,
+      marginTop: -42,
+      alignItems: "center",
+      zIndex: 40,
+    },
+    pickPinDot: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 2,
+      borderColor: theme.white,
+    },
+    pickPinCenter: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: theme.white,
+    },
+    pickPinStem: {
+      width: 2,
+      height: 14,
+    },
+  });
