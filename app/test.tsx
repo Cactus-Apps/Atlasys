@@ -16,6 +16,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { NavigationIcon, X } from "lucide-react-native";
@@ -66,6 +67,9 @@ import {
   type RouteDraft,
   type RoutePickTarget,
 } from "@/components/mapComponents/RouteConfigScreen";
+import { MapSheetHost } from "@/components/mapComponents/MapSheetHost";
+import { MapDialogHost } from "@/components/mapComponents/MapDialogHost";
+import { useMapSheet } from "@/components/mapComponents/useMapSheet";
 import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
 import { useAuthStore } from "@/lib/storage/zustand";
 import {
@@ -178,15 +182,6 @@ export default function Test() {
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [results, setResults] = useState<CityResult[]>([]);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
-  const [selectedPoi, setSelectedPoi] = useState<{
-    name: string;
-    type: string;
-    subclass: string;
-    osm_id: number;
-    osm_type: string;
-    lat: number;
-    lon: number;
-  } | null>(null);
 
   const iconUriById = useMemo(
     () =>
@@ -337,21 +332,29 @@ export default function Test() {
           lon,
         };
 
-        setSelectedPoi(data);
+        useMapSheet.getState().open({ type: "poi", poi: data });
 
         if (osm_id === 0) {
           getOsmIdFromNominatim(closest.properties?.name ?? "", lat2, lon).then(
             (result) => {
               if (!result) return;
-              setSelectedPoi((prev) =>
-                prev && prev.lat === lat2 && prev.lon === lon
-                  ? {
-                      ...prev,
+              const current = useMapSheet.getState().surface;
+              if (
+                current?.type === "poi" &&
+                current.poi.lat === lat2 &&
+                current.poi.lon === lon
+              ) {
+                useMapSheet.setState({
+                  surface: {
+                    ...current,
+                    poi: {
+                      ...current.poi,
                       osm_id: result.osm_id,
                       osm_type: result.osm_type,
-                    }
-                  : prev,
-              );
+                    },
+                  },
+                });
+              }
             },
           );
         }
@@ -359,10 +362,6 @@ export default function Test() {
     },
     [dismissSearchKeyboard],
   );
-
-  useEffect(() => {
-    console.log(selectedPoi);
-  }, [selectedPoi]);
 
   const chipFilters = useMemo(
     () =>
@@ -578,6 +577,7 @@ export default function Test() {
         zoom: 9,
         duration: 1200,
       });
+      useMapSheet.getState().replace({ type: "city", city });
     },
     [addToSearchHistory, releaseFilterMinZoom],
   );
@@ -662,14 +662,21 @@ export default function Test() {
   }, [i18n.language, pickBusy]);
 
   useEffect(() => {
-    if (!routeConfigOpen && !pickTarget) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (pickTarget) {
         handleCancelPick();
-      } else {
-        setRouteConfigOpen(false);
+        return true;
       }
-      return true;
+      if (routeConfigOpen) {
+        setRouteConfigOpen(false);
+        return true;
+      }
+      const sheetState = useMapSheet.getState();
+      if (sheetState.surface) {
+        sheetState.close("back");
+        return true;
+      }
+      return false;
     });
     return () => sub.remove();
   }, [routeConfigOpen, pickTarget, handleCancelPick]);
@@ -759,7 +766,7 @@ export default function Test() {
         : screenStyles.stopColor.color;
 
   return (
-    <View style={s.container}>
+    <GestureHandlerRootView style={s.container}>
       <MapProvider
         style={s.mapProvider}
         webViewStyle={webViewStyle}
@@ -891,7 +898,10 @@ export default function Test() {
           onClose={handleCloseRouteConfig}
         />
       )}
-    </View>
+
+      <MapSheetHost />
+      <MapDialogHost />
+    </GestureHandlerRootView>
   );
 }
 
