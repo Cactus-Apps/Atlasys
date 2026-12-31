@@ -1,4 +1,4 @@
-// Cactus Apps 2026
+// Cactus Apps 2027
 // Docs are in README.md
 import { Redirect } from "expo-router";
 
