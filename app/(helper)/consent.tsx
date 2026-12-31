@@ -49,7 +49,7 @@ export default function ConsentUpdateScreen() {
     } catch (err) {
       logError(err, "auth-context");
     }
-    router.replace(user ? "/mapscreen" : "/auth");
+    router.replace(user ? "/map" : "/auth");
   }, [acceptedTerms, acceptedPrivacy, user, router]);
 
   const openTerms = () =>

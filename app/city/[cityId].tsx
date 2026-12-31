@@ -95,9 +95,7 @@ import {
   type OpenStatus,
 } from "@/lib/geocoding/overpass";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import BottomPanel, {
-  SCREEN_HEIGHT,
-} from "@/components/sheets_modal/BottomPanel";
+import BottomPanel, { SCREEN_HEIGHT } from "@/components/city/BottomPanel";
 import { StopToast } from "@/components/overlays/StopToast";
 import { fonts } from "@/lib/helper/fonts";
 import CityLoadingSkeleton from "@/components/city/CityLoadingSkeleton";
@@ -1859,8 +1857,7 @@ export function PoiInfoRow({
 }
 
 const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
-  const { isDark, cardBg, textColor, subTextColor, primary, white } =
-    theme;
+  const { isDark, cardBg, textColor, subTextColor, primary, white } = theme;
 
   return StyleSheet.create({
     header: {

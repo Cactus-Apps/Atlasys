@@ -12,12 +12,12 @@ export default function AuthCallback() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
-        router.replace("/mapscreen");
+        router.replace("/map");
       }
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) router.replace("/mapscreen");
+      if (session) router.replace("/map");
     });
 
     return () => data.subscription.unsubscribe();

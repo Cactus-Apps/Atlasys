@@ -29,7 +29,7 @@ export function TabBarModern({ theme, children }: Props) {
         tabBarIcon: ({ color, size }: any) => {
           let IconComponent;
           switch (route.name) {
-            case "mapscreen":
+            case "map":
               IconComponent = MapIcon;
               break;
             case "saved":

@@ -9,6 +9,7 @@ import {
   type WikiArticleImage,
 } from "@/components/mapComponents/sheetContents/CitySheetContent";
 import { RouteSheetContent } from "@/components/mapComponents/sheetContents/RouteSheetContent";
+import { PinSheetContent } from "@/components/mapComponents/sheetContents/PinSheetContent";
 import { useMapDialog } from "@/components/mapComponents/MapDialogHost";
 import type { RoutePoint } from "@/components/mapComponents/RouteConfigScreen";
 import type { OsrmProfile } from "@/lib/geocoding/osrm";
@@ -100,6 +101,16 @@ function MapSheetHostInner({
             onClose={handleCloseContent}
             onRouteStart={onRouteStart}
             onOpenImageGallery={handleOpenImageGallery}
+          />
+        );
+      case "pin":
+        return (
+          <PinSheetContent
+            mode={surface.mode}
+            placeId={surface.placeId}
+            coordinate={surface.coordinate}
+            onClose={handleCloseContent}
+            onRouteStart={onRouteStart}
           />
         );
       case "route":

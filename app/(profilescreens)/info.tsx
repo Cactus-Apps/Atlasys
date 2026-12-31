@@ -9,9 +9,7 @@ import {
   ScaleIcon,
   ShieldIcon,
   Accessibility,
-  MapPlus,
 } from "lucide-react-native";
-import * as React from "react";
 import {
   Linking,
   StyleSheet,
@@ -215,29 +213,11 @@ export default function Info() {
               <Text style={styles.menuLabel}>{t("Info_menu_update_log")}</Text>
               <ChevronRight size={18} color={theme.chevronColor} />
             </TouchableOpacity>
-
-            <View style={styles.separator} />
-
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => router.navigate("/test")}
-            >
-              <View
-                style={[
-                  styles.menuIcon,
-                  { backgroundColor: "rgba(255,255,255,0.05)" },
-                ]}
-              >
-                <MapPlus size={20} color={theme.white} />
-              </View>
-              <Text style={styles.menuLabel}>Beta Map</Text>
-              <ChevronRight size={18} color={theme.chevronColor} />
-            </TouchableOpacity>
           </View>
         </View>
 
         <Text style={styles.versionText}>
-          {t("Info_version_footer", { version, year: 2026 })}
+          {t("Info_version_footer", { version, year: 2027 })}
         </Text>
       </ScrollView>
     </SafeAreaView>

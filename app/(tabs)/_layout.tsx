@@ -132,7 +132,7 @@ export default function TabsLayout() {
   return (
     <>
       <TabBarModern theme={theme}>
-        <Tabs.Screen name="mapscreen" options={{ title: t("Tab_map") }} />
+        <Tabs.Screen name="map" options={{ title: t("Tab_map") }} />
         <Tabs.Screen name="saved" options={{ title: t("Tab_saved") }} />
         <Tabs.Screen
           name="profilescreen"

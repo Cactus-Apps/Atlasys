@@ -153,7 +153,7 @@ function AppBootstrap() {
       }
 
       if (isOnboardingCompleted && user && inAuthGroup) {
-        router.replace("/mapscreen");
+        router.replace("/map");
         setRoutingReady(true);
         return;
       }
@@ -194,9 +194,7 @@ function AppBootstrap() {
 
 export default function RooLayout() {
   const themeZustand = useAuthStore((s) => s.settings.theme);
-  const isDarkTheme = ["chill", "dark", "midnight", "ocean"].includes(
-    themeZustand,
-  );
+  const isDarkTheme = ["chill", "dark", "midnight"].includes(themeZustand);
   const theme = isDarkTheme ? "light" : "dark";
 
   return (

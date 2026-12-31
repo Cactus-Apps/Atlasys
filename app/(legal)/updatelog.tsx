@@ -20,7 +20,13 @@ const UpdateLog = () => {
 
   const logs = [
     {
-      version: "1.2.0",
+      version: "2.0.10",
+      date: "2026-12-31",
+      text: "Replaced the old map screen with the new map implementation and fixed tab navigation routing. Refactored map UI into modular sheet/dialog/overlay components, removed legacy map overlays and sheets, and cleaned up related route and navigation code.",
+      type: "improvement",
+    },
+    {
+      version: "2.0.0",
       date: "2026-11-29",
       text: "Version bump and maintenance release with small map screen and internal test screen updates.",
       type: "improvement",
@@ -529,7 +535,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderColor: borderColor,
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: (theme.isDark ? 0 : 0.05),
+      shadowOpacity: theme.isDark ? 0 : 0.05,
       shadowRadius: 16,
       elevation: 2,
     },
@@ -543,9 +549,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       fontSize: 14,
       fontFamily: fonts.bold,
       color: "#2563EB",
-      backgroundColor: theme.isDark
-        ? "rgba(37, 99, 235, 0.1)"
-        : "#EFF6FF",
+      backgroundColor: theme.isDark ? "rgba(37, 99, 235, 0.1)" : "#EFF6FF",
       paddingHorizontal: 8,
       paddingVertical: 2,
       borderRadius: 8,

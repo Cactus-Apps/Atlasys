@@ -326,7 +326,7 @@ function EmptyState({ dark }: { dark: boolean }) {
           paddingHorizontal: 30,
           elevation: 3,
         }}
-        onPress={() => router.push("/mapscreen")}
+        onPress={() => router.push("/map")}
       >
         <Text
           style={{

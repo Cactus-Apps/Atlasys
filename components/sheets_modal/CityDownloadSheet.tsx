@@ -165,7 +165,10 @@ export default function CityDownloadSheet({
             <Text style={s.phaseText}>
               {t(PHASE_KEYS[task?.phase ?? "tiles"])}
             </Text>
-            <TouchableOpacity onPress={() => cancel(cityId)} style={s.cancelBtn}>
+            <TouchableOpacity
+              onPress={() => cancel(cityId)}
+              style={s.cancelBtn}
+            >
               <Text style={s.cancelText}>{t("Cancel")}</Text>
             </TouchableOpacity>
           </View>

@@ -25,7 +25,6 @@ import { Map, MapProvider, type MapRef } from "react-native-maplibre-gl-js";
 import {
   POI_CATEGORIES,
   POI_ICON_IDS,
-  POI_SYMBOL_LAYER_ID,
   resolvePoiCategory,
   usePoiChipFilter,
   usePoiIconUris,
@@ -46,7 +45,7 @@ import {
   startLocationTracking,
   useLocationStore,
 } from "@/lib/geocoding/location";
-import { reverseGeocode } from "@/lib/geocoding/geocoding";
+import { reverseGeocode, reverseGeocodeAddress } from "@/lib/geocoding/geocoding";
 import { useAppTheme, type AppThemeReturn } from "@/lib/helper/theme";
 import {
   useAdaptivePerformanceProbe,
@@ -77,7 +76,10 @@ import {
 } from "@/components/mapComponents/RoutePreviewMarkers";
 import { ROUTE_OVERLAY_SCRIPT } from "@/components/mapComponents/routeOverlayWebScript";
 import { useRouteOverlayStore } from "@/components/mapComponents/routeOverlayStore";
-import { useAuthStore } from "@/lib/storage/zustand";
+import { useAuthStore, type CustomPlace } from "@/lib/storage/zustand";
+import { resolveCityOrPoiTap } from "@/components/mapComponents/resolveCityOrPoiTap";
+import { useLongPressPin } from "@/components/mapComponents/useLongPressPin";
+import { CustomPlaceMarkers } from "@/components/mapComponents/CustomPlaceMarkers";
 import {
   CHIP_ICONS,
   ChipFilters,
@@ -272,70 +274,84 @@ export default function Test() {
           event.point,
         );
 
-        const poiFeatures = allFeatures.filter(
-          (f: any) =>
-            f.layer?.id === POI_SYMBOL_LAYER_ID ||
-            f.layer?.["source-layer"] === "poi",
-        );
-        if (!poiFeatures.length) return;
+        const picked = resolveCityOrPoiTap(allFeatures as any[], lng, lat);
+        if (!picked) return;
 
-        let closest = null;
-        let minDist = Infinity;
+        if (picked.kind === "poi") {
+          const data = {
+            name: picked.name,
+            type: picked.type,
+            subclass: picked.subclass,
+            osm_id: picked.osm_id,
+            osm_type: picked.osm_type,
+            lat: picked.lat,
+            lon: picked.lon,
+          };
 
-        for (const f of poiFeatures) {
-          if (f.geometry.type !== "Point") continue;
-          const [fLon, fLat] = f.geometry.coordinates;
-          const dist = Math.hypot(fLon - lng, fLat - lat);
-          if (dist < minDist) {
-            minDist = dist;
-            closest = f;
-          }
-        }
+          useMapSheet.getState().open({ type: "poi", poi: data });
 
-        if (!closest || minDist > 0.001) return;
-
-        const [lon, lat2] = (closest.geometry as any).coordinates;
-        const osm_id = Number(closest.id ?? closest.properties?.osm_id) || 0;
-
-        const data = {
-          name: closest.properties?.name ?? "Unknown_poi",
-          type: closest.properties?.class ?? "",
-          subclass: closest.properties?.subclass ?? "",
-          osm_id,
-          osm_type: closest.properties?.osm_type || undefined,
-          lat: lat2,
-          lon,
-        };
-
-        useMapSheet.getState().open({ type: "poi", poi: data });
-
-        if (osm_id === 0) {
-          getOsmIdFromNominatim(closest.properties?.name ?? "", lat2, lon).then(
-            (result) => {
-              if (!result) return;
-              const current = useMapSheet.getState().surface;
-              if (
-                current?.type === "poi" &&
-                current.poi.lat === lat2 &&
-                current.poi.lon === lon
-              ) {
-                useMapSheet.setState({
-                  surface: {
-                    ...current,
-                    poi: {
-                      ...current.poi,
-                      osm_id: result.osm_id,
-                      osm_type: result.osm_type,
+          if (data.osm_id === 0) {
+            getOsmIdFromNominatim(data.name, data.lat, data.lon).then(
+              (result) => {
+                if (!result) return;
+                const current = useMapSheet.getState().surface;
+                if (
+                  current?.type === "poi" &&
+                  current.poi.lat === data.lat &&
+                  current.poi.lon === data.lon
+                ) {
+                  useMapSheet.setState({
+                    surface: {
+                      ...current,
+                      poi: {
+                        ...current.poi,
+                        osm_id: result.osm_id,
+                        osm_type: result.osm_type,
+                      },
                     },
-                  },
-                });
-              }
-            },
-          );
+                  });
+                }
+              },
+            );
+          }
+          return;
         }
+
+        const city = {
+          id: `map-city-${picked.lat.toFixed(5)}-${picked.lon.toFixed(5)}`,
+          city: picked.name,
+          name: picked.name,
+          country: "",
+          latitude: picked.lat,
+          longitude: picked.lon,
+        };
+        useMapSheet.getState().open({ type: "city", city });
+
+        reverseGeocodeAddress(picked.lat, picked.lon, i18n.language)
+          .then((extra) => {
+            if (!extra.country && !extra.region) return;
+            const current = useMapSheet.getState().surface;
+            if (
+              current?.type === "city" &&
+              current.city.latitude === picked.lat &&
+              current.city.longitude === picked.lon
+            ) {
+              useMapSheet.setState({
+                surface: {
+                  ...current,
+                  city: {
+                    ...current.city,
+                    country: extra.country ?? current.city.country,
+                    region: extra.region ?? current.city.region,
+                  },
+                },
+              });
+            }
+          })
+          .catch(() => {});
       } catch {}
     },
-    [dismissSearchKeyboard],
+    [dismissSearchKeyboard, i18n.language],
   );
 
   const chipFilters = useMemo(
@@ -633,6 +649,22 @@ export default function Test() {
     [handleOpenRouteConfig],
   );
 
+  const handlePickRouteCustomPlace = useCallback((place: CustomPlace) => {
+    const target = pickTargetRef.current;
+    if (!target) return;
+    pickRunRef.current += 1;
+    pickTargetRef.current = null;
+    setPickBusy(false);
+    setPickTarget(null);
+    setRouteDraft((prev) =>
+      applyRoutePick(prev, target, {
+        label: place.name || place.address || "Marker",
+        coordinate: [place.longitude, place.latitude],
+      }),
+    );
+    setRouteConfigOpen(true);
+  }, []);
+
   const handleCancelPick = useCallback(() => {
     pickRunRef.current += 1;
     pickTargetRef.current = null;
@@ -705,6 +737,15 @@ export default function Test() {
     return () => sub.remove();
   }, [routeConfigOpen, pickTarget, pendingRoute, handleCancelPick, handleClearRoute]);
 
+  const longPressBlocked = useCallback(
+    () => Boolean(pickTargetRef.current || useMapSheet.getState().surface),
+    [],
+  );
+  const longPress = useLongPressPin({
+    enabled: !lowPowerEnabled,
+    isBlocked: longPressBlocked,
+  });
+
   const webViewStyle = useMemo<ViewStyle>(
     () => ({ visibility: routeConfigOpen ? "hidden" : "visible" }),
     [routeConfigOpen],
@@ -751,6 +792,18 @@ export default function Test() {
       dragstart: {
         objectListener: () => dismissSearchKeyboard(),
       },
+      touchstart: {
+        objectListener: (e: any) => longPress.onTouchStart(e),
+      },
+      touchmove: {
+        objectListener: (e: any) => longPress.onTouchMove(e),
+      },
+      touchend: {
+        objectListener: () => longPress.onTouchEnd(),
+      },
+      touchcancel: {
+        objectListener: () => longPress.onTouchEnd(),
+      },
     }),
     [
       registerAllIcons,
@@ -759,6 +812,9 @@ export default function Test() {
       ensureGlobe,
       onMapClick,
       dismissSearchKeyboard,
+      longPress.onTouchStart,
+      longPress.onTouchMove,
+      longPress.onTouchEnd,
     ],
   );
 
@@ -803,6 +859,11 @@ export default function Test() {
           config={pendingRoute}
           draft={routeDraft}
           picking={Boolean(pickTarget)}
+        />
+        <CustomPlaceMarkers
+          lowPowerEnabled={lowPowerEnabled}
+          isPickingRoute={Boolean(pickTarget)}
+          onPickRoutePoint={handlePickRouteCustomPlace}
         />
         <UserLocationMarker
           theme={theme}

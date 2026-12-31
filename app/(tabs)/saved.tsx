@@ -31,11 +31,6 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
 import { fonts } from "@/lib/helper/fonts";
 import {
-  placeCategoryColor,
-  placeCategoryLabel,
-  placeCategoryMeta,
-} from "@/components/sheets_modal/DropPinSheet";
-import {
   WIKI_IMAGE_HEADERS,
   cacheThumbnail,
   deleteCachedThumbnail,
@@ -48,6 +43,11 @@ import { useLowPowerMode } from "@/lib/performance/lowPowerMode";
 import { useCityDownloads } from "@/lib/storage/cityDownloadStore";
 import { cityKeyFromName } from "@/lib/storage/offlineCity";
 import { logError } from "@/lib/logs/errorLog";
+import {
+  placeCategoryMeta,
+  placeCategoryColor,
+  placeCategoryLabel,
+} from "@/components/mapComponents/sheetContents/PinSheetContent";
 
 export default function SavedScreen() {
   const { t, i18n } = useTranslation();
@@ -154,7 +154,7 @@ export default function SavedScreen() {
   const handleMarkerNavigate = (marker: any) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({
-      pathname: "/mapscreen",
+      pathname: "/map",
       params: {
         destLat: String(marker.latitude),
         destLon: String(marker.longitude),
@@ -177,7 +177,7 @@ export default function SavedScreen() {
   const handleNavigate = (place: any) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({
-      pathname: "/mapscreen",
+      pathname: "/map",
       params: {
         destLat: String(place.latitude),
         destLon: String(place.longitude),
@@ -239,7 +239,7 @@ export default function SavedScreen() {
   const handlePoiNavigate = (poi: any) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({
-      pathname: "/mapscreen",
+      pathname: "/map",
       params: {
         poiName: poi.name,
         poiLat: String(poi.latitude),
@@ -658,7 +658,7 @@ export default function SavedScreen() {
               <Text style={styles.emptySub}>{t("Explore_map_to_save")}</Text>
               <TouchableOpacity
                 style={styles.exploreBtn}
-                onPress={() => router.push("/mapscreen")}
+                onPress={() => router.push("/map")}
               >
                 <Text style={styles.exploreBtnText}>{t("Go_to_Map")}</Text>
               </TouchableOpacity>
@@ -687,7 +687,7 @@ export default function SavedScreen() {
               <Text style={styles.emptySub}>{t("Explore_map_to_save")}</Text>
               <TouchableOpacity
                 style={styles.exploreBtn}
-                onPress={() => router.push("/mapscreen")}
+                onPress={() => router.push("/map")}
               >
                 <Text style={styles.exploreBtnText}>{t("Go_to_Map")}</Text>
               </TouchableOpacity>
@@ -722,7 +722,7 @@ export default function SavedScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.exploreBtn}
-                onPress={() => router.push("/mapscreen")}
+                onPress={() => router.push("/map")}
               >
                 <Text style={styles.exploreBtnText}>{t("Go_to_Map")}</Text>
               </TouchableOpacity>
@@ -792,7 +792,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderColor: borderColor,
       shadowColor: theme.black,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: (theme.isDark ? 0 : 0.08),
+      shadowOpacity: theme.isDark ? 0 : 0.08,
       shadowRadius: 16,
       elevation: 4,
     },
@@ -897,8 +897,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       flexDirection: "row",
       borderRadius: 16,
       backgroundColor: theme.iconBg
-          ? "rgba(255, 255, 255, 0.05)"
-          : cardBgSecondary,
+        ? "rgba(255, 255, 255, 0.05)"
+        : cardBgSecondary,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -908,9 +908,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       flexDirection: "row",
       gap: 10,
       borderRadius: 16,
-      backgroundColor: theme.iconBg
-          ? primary
-          : primary,
+      backgroundColor: theme.iconBg ? primary : primary,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -924,8 +922,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       height: 100,
       borderRadius: 32,
       backgroundColor: theme.iconBg
-          ? "rgba(255, 255, 255, 0.03)"
-          : cardBgSecondary,
+        ? "rgba(255, 255, 255, 0.03)"
+        : cardBgSecondary,
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 24,
@@ -970,8 +968,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       marginHorizontal: 4,
       borderRadius: 16,
       backgroundColor: theme.iconBg
-          ? "rgba(255, 255, 255, 0.05)"
-          : cardBgSecondary,
+        ? "rgba(255, 255, 255, 0.05)"
+        : cardBgSecondary,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -999,8 +997,8 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       height: 120,
       borderRadius: 40,
       backgroundColor: theme.iconBg
-          ? "rgba(255, 255, 255, 0.03)"
-          : cardBgSecondary,
+        ? "rgba(255, 255, 255, 0.03)"
+        : cardBgSecondary,
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 32,
@@ -1058,7 +1056,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderWidth: 1,
       borderColor: borderColor,
       shadowColor: theme.black,
-      shadowOpacity: (theme.isDark ? 0 : 0.05),
+      shadowOpacity: theme.isDark ? 0 : 0.05,
       shadowRadius: 10,
       elevation: 3,
     },
@@ -1122,7 +1120,7 @@ const getStyles = (theme: ReturnType<typeof useAppTheme>) => {
       borderColor: borderColor,
       shadowColor: theme.black,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: (theme.isDark ? 0 : 0.06),
+      shadowOpacity: theme.isDark ? 0 : 0.06,
       shadowRadius: 14,
       elevation: 3,
     },

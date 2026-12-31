@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { AlertTriangle, X, Clock } from "lucide-react-native";
 import { useAppTheme } from "@/lib/helper/theme";

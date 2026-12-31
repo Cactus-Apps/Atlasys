@@ -163,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await syncConsentToServer(data.user.id, supabase);
       }
       if (data.user) {
-        router.replace("/mapscreen");
+        router.replace("/map");
       }
     } catch (err) {
       logError(err, "Auth-Context");

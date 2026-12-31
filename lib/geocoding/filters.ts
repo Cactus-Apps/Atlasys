@@ -1,4 +1,16 @@
-import { FilterCategory, FilterItem } from "@/app/(tabs)/mapscreen";
+export interface FilterCategory {
+  id: string;
+  labelKey: string;
+  icon: string;
+  color: string;
+}
+
+export interface FilterItem {
+  id: string;
+  labelKey: string;
+  subclass: string[];
+  categoryId: string;
+}
 
 export const FILTER_CATEGORIES: FilterCategory[] = [
   { id: "food", labelKey: "Cat_food", icon: "Utensils", color: "#D97200" },

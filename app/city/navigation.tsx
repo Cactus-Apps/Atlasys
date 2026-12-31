@@ -47,9 +47,16 @@ import {
   VolumeX,
 } from "lucide-react-native";
 import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
-import { darken } from "../(tabs)/mapscreen";
 import { getInstructionText } from "@/lib/geocoding/instructions";
 import { logError } from "@/lib/logs/errorLog";
+
+export const darken = (hex: string, amount: number) => {
+  const c = hex.replace("#", "");
+  const r = Math.max(0, parseInt(c.substring(0, 2), 16) * (1 - amount));
+  const g = Math.max(0, parseInt(c.substring(2, 4), 16) * (1 - amount));
+  const b = Math.max(0, parseInt(c.substring(4, 6), 16) * (1 - amount));
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+};
 
 function pointToSegmentDist(
   px: number,

@@ -30,7 +30,7 @@ import { useAuthStore, type CustomPlace } from "@/lib/storage/zustand";
 import {
   placeCategoryColor,
   placeCategoryMeta,
-} from "@/components/sheets_modal/DropPinSheet";
+} from "./sheetContents/PinSheetContent";
 
 export type CityResult = {
   id: number | string;
