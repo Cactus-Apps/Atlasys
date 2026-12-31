@@ -141,13 +141,19 @@ async function fetchSegment(
   to: [number, number],
   departure: Date,
   numItineraries: number,
+  signal?: AbortSignal,
 ): Promise<TransitItinerary[] | null> {
-  const rounded = new Date(Math.floor(departure.getTime() / 60_000) * 60_000);
+  if (signal?.aborted) return null;
+  const rounded = new Date(Math.ceil(departure.getTime() / 60_000) * 60_000);
   const time = rounded.toISOString();
   const key = `${formatPlace(from)}|${formatPlace(to)}|${time}|${numItineraries}`;
   const cached = segmentCache.get(key);
 
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+  if (
+    cached &&
+    cached.value.length > 0 &&
+    Date.now() - cached.at < CACHE_TTL_MS
+  ) {
     return cached.value;
   }
 
@@ -161,6 +167,8 @@ async function fetchSegment(
   ];
   const url = `${TRANSIT_API_BASE}/v6/plan?${params.join("&")}`;
   const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  signal?.addEventListener("abort", onExternalAbort);
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
@@ -171,17 +179,40 @@ async function fetchSegment(
       },
       signal: controller.signal,
     });
+    if (!response.ok) {
+      if (!controller.signal.aborted) {
+        logError(
+          new Error(`Transit API HTTP ${response.status}`),
+          "clientside-transit-http",
+        );
+      }
+      return null;
+    }
     const json = await safeFetchJson<MotisPlanResponse>(response);
     if (!json) return null;
 
-    const result = normalizeItineraries(json.itineraries);
-    segmentCache.set(key, { at: Date.now(), value: result });
+    const transitResults = normalizeItineraries(json.itineraries);
+    const result = transitResults.length
+      ? transitResults
+      : normalizeItineraries(json.direct);
+    if (result.length > 0) {
+      segmentCache.set(key, { at: Date.now(), value: result });
+      if (segmentCache.size > 200) {
+        const now = Date.now();
+        for (const [cacheKey, entry] of segmentCache) {
+          if (now - entry.at >= CACHE_TTL_MS) segmentCache.delete(cacheKey);
+        }
+      }
+    }
     return result;
-  } catch (err) {
-    logError(err, "clientside-transit-fetch");
+  } catch (err: any) {
+    if (err?.name !== "AbortError") {
+      logError(err, "clientside-transit-fetch");
+    }
     return null;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", onExternalAbort);
   }
 }
 
@@ -213,9 +244,11 @@ export async function fetchTransitItineraries(
   to: [number, number],
   waypoints: [number, number][] = [],
   departure: Date = new Date(),
+  options?: { signal?: AbortSignal },
 ): Promise<TransitItinerary[] | null> {
+  const signal = options?.signal;
   if (!waypoints.length) {
-    return fetchSegment(from, to, departure, 3);
+    return fetchSegment(from, to, departure, 3, signal);
   }
 
   const points = [from, ...waypoints, to];
@@ -223,11 +256,13 @@ export async function fetchTransitItineraries(
   let requestTime = departure;
 
   for (let index = 0; index < points.length - 1; index++) {
+    if (signal?.aborted) return null;
     const result = await fetchSegment(
       points[index],
       points[index + 1],
       requestTime,
       1,
+      signal,
     );
     if (result === null) return null;
     if (!result.length) return [];

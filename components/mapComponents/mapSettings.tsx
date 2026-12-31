@@ -48,6 +48,7 @@ export type MapSettingsProps = {
   mapRef: React.RefObject<MapRef | null>;
   activeFilter?: string | null;
   initialStyleKey?: MapStyleKey;
+  mapReady?: boolean;
   onStyleChange?: (key: MapStyleKey) => void;
 };
 
@@ -257,6 +258,7 @@ function MapSettingsInner({
   mapRef,
   activeFilter = null,
   initialStyleKey = "city",
+  mapReady = true,
   onStyleChange,
 }: MapSettingsProps) {
   const theme = useAppTheme();
@@ -264,7 +266,9 @@ function MapSettingsInner({
   const { t } = useTranslation();
 
   const [open, setOpen] = useState(false);
-  const [styleKey, setStyleKey] = useState<MapStyleKey>(initialStyleKey);
+  const styleKey = useAuthStore(
+    (s) => s.settings.mapStyle ?? initialStyleKey,
+  );
 
   const trafficConfig = useTrafficConfig();
   const { enabled: lowPowerEnabled } = useLowPowerMode();
@@ -283,11 +287,8 @@ function MapSettingsInner({
   }, [activeFilter]);
 
   useEffect(() => {
+    if (!mapReady) return;
     const signature = `${styleKey}|${trafficVisible ? 1 : 0}|${trafficConfig.incidentsEnabled ? 1 : 0}|${lowPowerEnabled ? 1 : 0}`;
-    if (lastAppliedSignatureRef.current === null) {
-      lastAppliedSignatureRef.current = signature;
-      return;
-    }
     if (lastAppliedSignatureRef.current === signature) return;
     lastAppliedSignatureRef.current = signature;
 
@@ -324,6 +325,7 @@ function MapSettingsInner({
     trafficVisible,
     trafficConfig.incidentsEnabled,
     lowPowerEnabled,
+    mapReady,
     mapRef,
   ]);
 
@@ -340,11 +342,11 @@ function MapSettingsInner({
     (key: MapStyleKey) => {
       setOpen(false);
       if (key !== styleKey) {
-        setStyleKey(key);
+        updateSettings({ mapStyle: key });
         onStyleChange?.(key);
       }
     },
-    [onStyleChange, styleKey],
+    [onStyleChange, styleKey, updateSettings],
   );
 
   const handleToggleTraffic = useCallback(

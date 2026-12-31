@@ -1,10 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import BottomSheet, {
-  BottomSheetBackdrop,
-  BottomSheetScrollView,
-  type BottomSheetBackdropProps,
-} from "@gorhom/bottom-sheet";
+import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useAppTheme, type AppThemeReturn } from "@/lib/helper/theme";
 import { useMapSheet, type MapSheetSurface } from "@/components/mapComponents/useMapSheet";
 import { PoiSheetContent } from "@/components/mapComponents/sheetContents/PoiSheetContent";
@@ -12,33 +8,38 @@ import {
   CitySheetContent,
   type WikiArticleImage,
 } from "@/components/mapComponents/sheetContents/CitySheetContent";
+import { RouteSheetContent } from "@/components/mapComponents/sheetContents/RouteSheetContent";
 import { useMapDialog } from "@/components/mapComponents/MapDialogHost";
 import type { RoutePoint } from "@/components/mapComponents/RouteConfigScreen";
+import type { OsrmProfile } from "@/lib/geocoding/osrm";
+import type { TransitItinerary } from "@/lib/geocoding/transit/types";
 
 const DEFAULT_SNAP_POINTS = ["15%", "25%", "50%", "80%", "100%"];
-const PIN_SNAP_POINTS = ["30%", "55%", "85%"];
-
-const SNAP_POINTS_BY_TYPE: Record<MapSheetSurface["type"], string[]> = {
-  poi: DEFAULT_SNAP_POINTS,
-  city: DEFAULT_SNAP_POINTS,
-  pin: PIN_SNAP_POINTS,
-  route: DEFAULT_SNAP_POINTS,
-};
 
 const DEFAULT_INDEX_BY_TYPE: Record<MapSheetSurface["type"], number> = {
   poi: 2,
   city: 2,
-  pin: 1,
+  pin: 3,
   route: 2,
 };
 
 type MapSheetHostProps = {
   onRouteStart?: (start: RoutePoint | null, end: RoutePoint) => void;
+  onClearRoute?: () => void;
+  onTransitItineraryChange?: (itinerary: TransitItinerary | null) => void;
+  onRouteReady?: (routes: any[], profile: OsrmProfile) => void;
+  onClearMapRoute?: () => void;
 };
 
-const noopRouteStart = () => undefined;
+const noop = () => undefined;
 
-function MapSheetHostInner({ onRouteStart = noopRouteStart }: MapSheetHostProps) {
+function MapSheetHostInner({
+  onRouteStart = noop,
+  onClearRoute = noop,
+  onTransitItineraryChange = noop,
+  onRouteReady = noop,
+  onClearMapRoute = noop,
+}: MapSheetHostProps) {
   const surface = useMapSheet((s) => s.surface);
   const close = useMapSheet((s) => s.close);
   const openDialog = useMapDialog((s) => s.open);
@@ -56,29 +57,23 @@ function MapSheetHostInner({ onRouteStart = noopRouteStart }: MapSheetHostProps)
       sheet.close();
       return;
     }
-    const points = SNAP_POINTS_BY_TYPE[surfaceType];
-    const index = Math.min(DEFAULT_INDEX_BY_TYPE[surfaceType], points.length - 1);
-    sheet.snapToIndex(index);
+    const index = DEFAULT_INDEX_BY_TYPE[surfaceType];
+    const timer = setTimeout(() => {
+      sheetRef.current?.snapToIndex(index);
+    }, 50);
+    return () => clearTimeout(timer);
   }, [surfaceKey, surfaceType]);
 
-  const handleChange = useCallback(
-    (index: number) => {
-      if (index === -1) close("dismiss");
-    },
-    [close],
-  );
+  const handleSheetClosed = useCallback(() => {
+    const state = useMapSheet.getState();
+    if (state.surface !== null) {
+      state.close("dismiss");
+    }
+  }, []);
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        opacity={0.35}
-        enableTouchThrough={false}
-        pressBehavior="close"
-      />
-    ),
-    [],
-  );
+  const handleCloseContent = useCallback(() => {
+    close("dismiss");
+  }, [close]);
 
   const handleOpenImageGallery = useCallback(
     (images: WikiArticleImage[], index: number) => {
@@ -94,7 +89,7 @@ function MapSheetHostInner({ onRouteStart = noopRouteStart }: MapSheetHostProps)
         return (
           <PoiSheetContent
             poi={surface.poi}
-            onClose={close}
+            onClose={handleCloseContent}
             onRouteStart={onRouteStart}
           />
         );
@@ -102,9 +97,20 @@ function MapSheetHostInner({ onRouteStart = noopRouteStart }: MapSheetHostProps)
         return (
           <CitySheetContent
             city={surface.city}
-            onClose={close}
+            onClose={handleCloseContent}
             onRouteStart={onRouteStart}
             onOpenImageGallery={handleOpenImageGallery}
+          />
+        );
+      case "route":
+        return (
+          <RouteSheetContent
+            config={surface.config}
+            onClose={handleCloseContent}
+            onClearRoute={onClearRoute}
+            onTransitItineraryChange={onTransitItineraryChange}
+            onRouteReady={onRouteReady}
+            onClearMapRoute={onClearMapRoute}
           />
         );
       default:
@@ -116,12 +122,8 @@ function MapSheetHostInner({ onRouteStart = noopRouteStart }: MapSheetHostProps)
     <BottomSheet
       ref={sheetRef}
       index={-1}
-      snapPoints={
-        surfaceType ? SNAP_POINTS_BY_TYPE[surfaceType] : DEFAULT_SNAP_POINTS
-      }
-      enablePanDownToClose
-      onChange={handleChange}
-      backdropComponent={renderBackdrop}
+      snapPoints={DEFAULT_SNAP_POINTS}
+      onClose={handleSheetClosed}
       backgroundStyle={styles.background}
       handleIndicatorStyle={styles.handleIndicator}
     >

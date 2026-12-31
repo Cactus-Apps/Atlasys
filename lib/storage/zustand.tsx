@@ -148,6 +148,7 @@ type StoreAuth = {
     theme: AppTheme; // ← replaces both old fields
     /** Traffic layer (main map only; navigation forced on by remote flag) */
     traffic?: boolean;
+    mapStyle?: "city" | "dark" | "satellite";
     notificationTopics?: {
       userAccount: boolean;
       coolPlaces: boolean;
@@ -210,6 +211,7 @@ const initialState = {
     lowPowerMode: "auto" as const,
     theme: "light" as AppTheme,
     traffic: false,
+    mapStyle: "city" as const,
     notificationTopics: {
       userAccount: false,
       coolPlaces: false,
@@ -383,6 +385,7 @@ export const useAuthStore = create<StoreAuth>()(
         lowPowerMode: "auto" as const,
         theme: "light" as AppTheme,
         traffic: false,
+        mapStyle: "city" as const,
         notificationTopics: {
           userAccount: false,
           coolPlaces: false,
@@ -391,10 +394,16 @@ export const useAuthStore = create<StoreAuth>()(
           updates: false,
         },
       },
-      updateSettings: (newSettings) =>
+      updateSettings: (newSettings) => {
+        const current = get().settings;
+        const keys = Object.keys(
+          newSettings,
+        ) as (keyof StoreAuth["settings"])[];
+        if (keys.every((key) => current[key] === newSettings[key])) return;
         set((state) => ({
           settings: { ...state.settings, ...newSettings },
-        })),
+        }));
+      },
 
       currentRoute: null,
       setCurrentRoute: (route) => set({ currentRoute: route }),

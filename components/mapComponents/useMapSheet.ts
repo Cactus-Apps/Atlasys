@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { CityResult } from "@/components/mapComponents/searchBar";
-import type { RoutePoint } from "@/components/mapComponents/RouteConfigScreen";
+import type { RouteConfig } from "@/components/mapComponents/RouteConfigScreen";
 
 export type SelectedPoi = {
   name: string;
@@ -22,11 +22,7 @@ export type MapSheetSurface =
       placeId?: string;
       coordinate?: [number, number];
     }
-  | {
-      key: number;
-      type: "route";
-      seed?: { start?: RoutePoint; end?: RoutePoint };
-    };
+  | { key: number; type: "route"; config: RouteConfig };
 
 type WithoutKey<T> = T extends unknown ? Omit<T, "key"> : never;
 

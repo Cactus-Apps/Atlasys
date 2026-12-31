@@ -1,5 +1,4 @@
 import React, {
-  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -9,6 +8,8 @@ import React, {
 import {
   BackHandler,
   Keyboard,
+  Linking,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -19,13 +20,8 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { NavigationIcon, X } from "lucide-react-native";
-import {
-  Map,
-  MapProvider,
-  Marker,
-  type MapRef,
-} from "react-native-maplibre-gl-js";
+import { NavigationIcon, Pencil, X } from "lucide-react-native";
+import { Map, MapProvider, type MapRef } from "react-native-maplibre-gl-js";
 import {
   POI_CATEGORIES,
   POI_ICON_IDS,
@@ -48,7 +44,6 @@ import {
   getLocation,
   LocationCoords,
   startLocationTracking,
-  useLocation,
   useLocationStore,
 } from "@/lib/geocoding/location";
 import { reverseGeocode } from "@/lib/geocoding/geocoding";
@@ -66,11 +61,22 @@ import {
   type RouteConfig,
   type RouteDraft,
   type RoutePickTarget,
+  type RoutePoint,
 } from "@/components/mapComponents/RouteConfigScreen";
 import { MapSheetHost } from "@/components/mapComponents/MapSheetHost";
 import { MapDialogHost } from "@/components/mapComponents/MapDialogHost";
 import { useMapSheet } from "@/components/mapComponents/useMapSheet";
+import { type OsrmProfile } from "@/lib/geocoding/osrm";
+import { TRANSIT_ATTRIBUTION_URL } from "@/lib/geocoding/transit/config";
+import type { TransitItinerary } from "@/lib/geocoding/transit/types";
 import { getOsmIdFromNominatim } from "@/lib/geocoding/overpass";
+import { RouteOverlay } from "@/components/mapComponents/RouteOverlay";
+import {
+  RoutePreviewMarkers,
+  UserLocationMarker,
+} from "@/components/mapComponents/RoutePreviewMarkers";
+import { ROUTE_OVERLAY_SCRIPT } from "@/components/mapComponents/routeOverlayWebScript";
+import { useRouteOverlayStore } from "@/components/mapComponents/routeOverlayStore";
 import { useAuthStore } from "@/lib/storage/zustand";
 import {
   CHIP_ICONS,
@@ -95,64 +101,30 @@ const QUICK_CHIP_FILTER_IDS = [
   "museums",
 ];
 
-const darken = (hex: string, amount: number) => {
-  const c = hex.replace("#", "");
-  const r = Math.max(0, parseInt(c.substring(0, 2), 16) * (1 - amount));
-  const g = Math.max(0, parseInt(c.substring(2, 4), 16) * (1 - amount));
-  const b = Math.max(0, parseInt(c.substring(4, 6), 16) * (1 - amount));
-  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
-};
-
 const WEB_MESSAGE_OPTIONS = {
   flushIntervalMs: 80,
   keepOnlyLastMessagePerType: true,
 } as const;
 
-const UserLocationMarker = memo(function UserLocationMarker({
-  theme,
-}: {
-  theme: AppThemeReturn;
-}) {
-  const location = useLocation();
-  const options = useMemo(
-    () => ({
-      coordinate: location,
-      draggable: false,
-      element: {
-        innerHTML: `
-                      <style>
-                        .pin {
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          width: 40px;
-                          height: 40px;
-                           background: radial-gradient(circle at 50% 50%, ${theme.accentColor}, ${darken(theme.accentColor, 0.4)});
-                           border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%;
-                          box-shadow:
-                            0 4px 8px rgba(0, 0, 0, 0.3),
-                            inset 0 2px 4px rgba(255, 255, 255, 0.6);
-                          position: relative;
-                          cursor: pointer;
-                          transition: transform 0.2s ease;
-                        }
-                      </style>
-                      <div class="pin" title="Location">
-                      </div>
-                    `,
-      },
-    }),
-    [location, theme.accentColor],
-  );
-
-  return <Marker options={options} />;
+const toRouteDraft = (config: RouteConfig): RouteDraft => ({
+  startQuery: config.start.label,
+  start: config.start,
+  stops: config.stops.map((point, index) => ({
+    id: `stop-${index}-${point.label}`,
+    query: point.label,
+    point,
+  })),
+  endQuery: config.end.label,
+  end: config.end,
 });
 
 export default function Test() {
   const mapRef = useRef<MapRef | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const pendingIcons = useRef(new Set<string>());
-  const customStyle = useMemo(() => getMapStyle("city"), []);
+  const [customStyle] = useState(() =>
+    getMapStyle(useAuthStore.getState().settings.mapStyle ?? "city"),
+  );
   const centeredOnceRef = useRef(false);
   const latestLocationRef = useRef<LocationCoords | undefined>(undefined);
   const inputRef = useRef<TextInput>(null);
@@ -172,6 +144,9 @@ export default function Test() {
   const [pickBusy, setPickBusy] = useState(false);
   const [routeDraft, setRouteDraft] = useState<RouteDraft>(EMPTY_ROUTE_DRAFT);
   const [pendingRoute, setPendingRoute] = useState<RouteConfig | null>(null);
+  const hasTransitItinerary = useRouteOverlayStore(
+    (s) => s.transitItinerary !== null,
+  );
   const pickTargetRef = useRef<RoutePickTarget | null>(null);
   const pickCenterRef = useRef<[number, number] | null>(null);
   const pickRunRef = useRef(0);
@@ -287,7 +262,7 @@ export default function Test() {
 
   const onMapClick = useCallback(
     async (event: any) => {
-      if (pickTargetRef.current) return;
+      if (pickTargetRef.current || useMapSheet.getState().surface) return;
       dismissSearchKeyboard();
       const { lng, lat } = event.lngLat;
       if (!mapRef.current) return;
@@ -605,13 +580,58 @@ export default function Test() {
     setRouteConfigOpen(false);
   }, []);
 
+  const handleTransitItineraryChange = useCallback(
+    (itinerary: TransitItinerary | null) => {
+      useRouteOverlayStore.getState().setTransitItinerary(itinerary);
+    },
+    [],
+  );
+
+  const handleClearMapRoute = useCallback(() => {
+    useRouteOverlayStore.getState().clearRoutes();
+  }, []);
+
+  const handleRouteReady = useCallback(
+    (routes: any[], _profile: OsrmProfile) => {
+      useRouteOverlayStore.getState().setRoutes(routes);
+    },
+    [],
+  );
+
   const handleCalculateRoute = useCallback((config: RouteConfig) => {
     pickRunRef.current += 1;
     pickTargetRef.current = null;
     setPickBusy(false);
+    useRouteOverlayStore.getState().clearAll();
+    setRouteDraft(toRouteDraft(config));
     setPendingRoute(config);
     setRouteConfigOpen(false);
+    useMapSheet.getState().replace({ type: "route", config });
   }, []);
+
+  const handleClearRoute = useCallback(() => {
+    setPendingRoute(null);
+    setRouteDraft(EMPTY_ROUTE_DRAFT);
+    useRouteOverlayStore.getState().clearAll();
+    useMapSheet.getState().close("action");
+  }, []);
+
+  const handleRouteStart = useCallback(
+    (start: RoutePoint | null, end: RoutePoint) => {
+      setRouteDraft({
+        startQuery: start?.label ?? "",
+        start,
+        stops: [],
+        endQuery: end.label,
+        end,
+      });
+      setPendingRoute(null);
+      useRouteOverlayStore.getState().clearAll();
+      useMapSheet.getState().close("action");
+      handleOpenRouteConfig();
+    },
+    [handleOpenRouteConfig],
+  );
 
   const handleCancelPick = useCallback(() => {
     pickRunRef.current += 1;
@@ -676,10 +696,14 @@ export default function Test() {
         sheetState.close("back");
         return true;
       }
+      if (pendingRoute) {
+        handleClearRoute();
+        return true;
+      }
       return false;
     });
     return () => sub.remove();
-  }, [routeConfigOpen, pickTarget, handleCancelPick]);
+  }, [routeConfigOpen, pickTarget, pendingRoute, handleCancelPick, handleClearRoute]);
 
   const webViewStyle = useMemo<ViewStyle>(
     () => ({ visibility: routeConfigOpen ? "hidden" : "visible" }),
@@ -771,76 +795,151 @@ export default function Test() {
         style={s.mapProvider}
         webViewStyle={webViewStyle}
         webMessageOptions={WEB_MESSAGE_OPTIONS}
+        nativeScripts={ROUTE_OVERLAY_SCRIPT}
       >
         <Map ref={mapRef} options={mapOptions} listeners={mapListeners} />
-        <UserLocationMarker theme={theme} />
+        <RouteOverlay mapRef={mapRef} mapReady={mapReady} />
+        <RoutePreviewMarkers
+          config={pendingRoute}
+          draft={routeDraft}
+          picking={Boolean(pickTarget)}
+        />
+        <UserLocationMarker
+          theme={theme}
+          hidden={Boolean(pendingRoute || pickTarget)}
+        />
+        {hasTransitItinerary && !routeConfigOpen && (
+          <Pressable
+            style={[
+              screenStyles.transitAttribution,
+              {
+                backgroundColor: theme.isDark
+                  ? "rgba(0,0,0,0.55)"
+                  : "rgba(255,255,255,0.85)",
+              },
+            ]}
+            onPress={() => Linking.openURL(TRANSIT_ATTRIBUTION_URL)}
+            accessibilityRole="link"
+            accessibilityLabel="Transitous"
+          >
+            <Text
+              style={[
+                screenStyles.transitAttributionText,
+                { color: theme.isDark ? theme.white : theme.textColor },
+              ]}
+            >
+              {t("Route_transit_attribution")}
+            </Text>
+          </Pressable>
+        )}
       </MapProvider>
 
       {!routeConfigOpen && !pickTarget && (
         <>
-          <View style={searchStyles.searchWrapper}>
-            <SearchBar
-              query={query}
-              onQueryChange={handleQueryChange}
-              onBlur={onBlur}
-              onFocus={handleFocus}
-              loadingSearch={loadingSearch}
-              onClear={clearInput}
-              inputRef={inputRef}
-            />
-            <ChipFilters
-              chipFilters={chipFilters}
-              activeFilter={activeFilter}
-              onSelectFilter={handleSelectFilter}
-              leadingItem={leadingChip}
-            />
-            {query.length === 0 && searchHistory.length > 0 && isSearching && (
-              <SearchHistory
-                onSelectHistory={setQuery}
-                lowPowerEnabled={lowPowerEnabled}
-              />
-            )}
-            {isSearching &&
-              query.length > 0 &&
-              (categorySuggestions.length > 0 ||
-                results.length > 0 ||
-                filteredMarkers.length > 0) && (
-                <SearchResults
-                  results={results}
-                  filteredMarkers={filteredMarkers}
-                  onSelectMarker={handleSelectMarkerSearch}
-                  onSelectCity={handleSelectCity}
-                  onClearResults={() => setResults([])}
-                  headerComponent={suggestionHeader}
-                />
-              )}
-          </View>
-          <MapSettings mapRef={mapRef} activeFilter={activeFilter} />
-
-          {pendingRoute && (
-            <Pressable
-              onPress={handleOpenRouteConfig}
-              accessibilityRole="button"
-              style={[screenStyles.routeChip, { bottom: insets.bottom + 82 }]}
+          {pendingRoute ? (
+            <View
+              style={[
+                screenStyles.routeBar,
+                { top: Platform.OS === "ios" ? 50 : 45 },
+              ]}
             >
-              <Text style={screenStyles.routeChipText} numberOfLines={1}>
-                {pendingRoute.start.label} → {pendingRoute.end.label}
-                {pendingRoute.stops.length > 0
-                  ? `  (+${pendingRoute.stops.length})`
-                  : ""}
-              </Text>
-            </Pressable>
-          )}
+              <View style={screenStyles.routeRow}>
+                <View
+                  style={[
+                    screenStyles.routeDot,
+                    { backgroundColor: screenStyles.startColor.color },
+                  ]}
+                />
+                <Text style={[screenStyles.routeRowText, { color: theme.textColor }]} numberOfLines={1}>
+                  {pendingRoute.start.label}
+                </Text>
+              </View>
+              <View style={screenStyles.routeRow}>
+                <View
+                  style={[
+                    screenStyles.routeDot,
+                    { backgroundColor: screenStyles.endColor.color },
+                  ]}
+                />
+                <Text style={[screenStyles.routeRowText, { color: theme.textColor }]} numberOfLines={1}>
+                  {pendingRoute.end.label}
+                </Text>
+                <Pressable
+                  onPress={handleOpenRouteConfig}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Route_plan_title")}
+                  style={screenStyles.routeBarButton}
+                >
+                  <Pencil size={16} color={theme.subTextColor} />
+                </Pressable>
+                <Pressable
+                  onPress={handleClearRoute}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Route_clear_field")}
+                  style={screenStyles.routeBarButton}
+                >
+                  <X size={18} color={theme.subTextColor} />
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <>
+              <View style={searchStyles.searchWrapper}>
+                <SearchBar
+                  query={query}
+                  onQueryChange={handleQueryChange}
+                  onBlur={onBlur}
+                  onFocus={handleFocus}
+                  loadingSearch={loadingSearch}
+                  onClear={clearInput}
+                  inputRef={inputRef}
+                />
+                <ChipFilters
+                  chipFilters={chipFilters}
+                  activeFilter={activeFilter}
+                  onSelectFilter={handleSelectFilter}
+                  leadingItem={leadingChip}
+                />
+                {query.length === 0 && searchHistory.length > 0 && isSearching && (
+                  <SearchHistory
+                    onSelectHistory={setQuery}
+                    lowPowerEnabled={lowPowerEnabled}
+                  />
+                )}
+                {isSearching &&
+                  query.length > 0 &&
+                  (categorySuggestions.length > 0 ||
+                    results.length > 0 ||
+                    filteredMarkers.length > 0) && (
+                    <SearchResults
+                      results={results}
+                      filteredMarkers={filteredMarkers}
+                      onSelectMarker={handleSelectMarkerSearch}
+                      onSelectCity={handleSelectCity}
+                      onClearResults={() => setResults([])}
+                      headerComponent={suggestionHeader}
+                    />
+                  )}
+              </View>
 
-          <Pressable
-            onPress={handleOpenRouteConfig}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t("Route_plan_title")}
-            style={[screenStyles.routeFab, { bottom: insets.bottom + 16 }]}
-          >
-            <NavigationIcon size={24} color={theme.white} />
-          </Pressable>
+              <Pressable
+                onPress={handleOpenRouteConfig}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("Route_plan_title")}
+                style={[screenStyles.routeFab, { bottom: insets.bottom + 16 }]}
+              >
+                <NavigationIcon size={24} color={theme.white} />
+              </Pressable>
+            </>
+          )}
+          <MapSettings
+            mapRef={mapRef}
+            activeFilter={activeFilter}
+            mapReady={mapReady}
+          />
         </>
       )}
 
@@ -899,7 +998,13 @@ export default function Test() {
         />
       )}
 
-      <MapSheetHost />
+      <MapSheetHost
+        onRouteStart={handleRouteStart}
+        onClearRoute={handleClearRoute}
+        onTransitItineraryChange={handleTransitItineraryChange}
+        onRouteReady={handleRouteReady}
+        onClearMapRoute={handleClearMapRoute}
+      />
       <MapDialogHost />
     </GestureHandlerRootView>
   );
@@ -931,22 +1036,44 @@ const getScreenStyles = (theme: AppThemeReturn) =>
       elevation: 3,
       zIndex: 30,
     },
-    routeChip: {
+    routeBar: {
       position: "absolute",
-      right: 16,
-      maxWidth: 220,
-      paddingHorizontal: 10,
-      paddingVertical: 7,
-      borderRadius: 8,
-      backgroundColor: theme.cardBg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.borderColor,
-      zIndex: 30,
+      left: 12,
+      right: 12,
+      height: 100,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 12,
+      backgroundColor: theme.inputBg,
+      elevation: 3,
+      shadowColor: theme.black,
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      zIndex: 50,
     },
-    routeChipText: {
-      fontSize: 12,
+    routeRow: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    routeDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    routeRowText: {
+      flex: 1,
+      fontSize: 15,
       fontFamily: fonts.medium,
       color: theme.textColor,
+    },
+    routeBarButton: {
+      width: 30,
+      height: 30,
+      borderRadius: 6,
+      alignItems: "center",
+      justifyContent: "center",
     },
     pickBar: {
       position: "absolute",
@@ -1025,5 +1152,18 @@ const getScreenStyles = (theme: AppThemeReturn) =>
     pickPinStem: {
       width: 2,
       height: 14,
+    },
+    transitAttribution: {
+      position: "absolute",
+      left: 12,
+      bottom: 12,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 8,
+      zIndex: 60,
+    },
+    transitAttributionText: {
+      fontSize: 10,
+      fontFamily: fonts.medium,
     },
   });
